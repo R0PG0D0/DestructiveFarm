@@ -109,6 +109,9 @@ TZ=Asia/Shanghai ./start_local.sh
 - 由于该容器只对外发布 6666，后端通过持久 EXP shell 调用目标本机的
   PHP HTTP 客户端，把命令经 `127.0.0.1:8080/.index.php?pass=123456` 交给
   `rcm.php` 执行，再把结果返回页面。Horse 终端不是公网 8080 直连。
+- 每条 Horse 命令执行前都会检查 PHP、`/tmp/horse/.index.php` 和 8080 端口；
+  如果 PHP 服务掉了会自动 `setsid` 重启，不再静默返回空输出。PHP 或
+  `.index.php` 缺失时会返回明确错误，提示重新“一键注入不死马”。
 - 一键部署会跳过已经能响应 `HORSE_ALIVE` 的目标；目标 1 已就绪时会快速跳过。
 - 容器重建后 `/tmp/horse` 和 PHP 进程会丢失，重新点一次红色按钮即可部署。
 
