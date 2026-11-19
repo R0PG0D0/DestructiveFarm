@@ -2,9 +2,10 @@ import re
 import time
 from datetime import datetime
 
-from flask import jsonify, render_template, request
+from flask import jsonify, request
 
 from server import app, auth, database, reloader
+from server.awd import competition_phase, db_with_schema, flag_record_ip, now, render_console, round_interval, today_schedule
 from server.models import FlagStatus
 
 
@@ -16,21 +17,7 @@ def timestamp_to_datetime(s):
 @app.route('/')
 @auth.auth_required
 def index():
-    distinct_values = {}
-    for column in ['sploit', 'status', 'team']:
-        rows = database.query('SELECT DISTINCT {} FROM flags ORDER BY {}'.format(column, column))
-        distinct_values[column] = [item[column] for item in rows]
-
-    config = reloader.get_config()
-
-    server_tz_name = time.strftime('%Z')
-    if server_tz_name.startswith('+'):
-        server_tz_name = 'UTC' + server_tz_name
-
-    return render_template('index.html',
-                           flag_format=config['FLAG_FORMAT'],
-                           distinct_values=distinct_values,
-                           server_tz_name=server_tz_name)
+    return render_console()
 
 
 FORM_DATETIME_FORMAT = '%Y-%m-%d %H:%M'
@@ -41,21 +28,50 @@ FLAGS_PER_PAGE = 30
 @auth.auth_required
 def show_flags():
     conditions = []
+    mode = request.form.get('round_mode', '')
+    flag_scope = None
+    if mode:
+        db = db_with_schema()
+        if mode == 'auto':
+            schedule = today_schedule(db)
+            phase = competition_phase(schedule, now())
+            round_no = phase['current_round']
+            if schedule is not None and round_no is None:
+                round_no = schedule['total_rounds'] if phase['competition_status'] == 'ended' else 1
+        elif mode == 'manual':
+            try:
+                schedule_id = int(request.form.get('round_id', ''))
+                round_no = int(request.form.get('round_no', ''))
+                if not 1 <= schedule_id <= 2**63 - 1:
+                    raise ValueError
+            except ValueError:
+                return jsonify(error='轮次无效'), 400
+            schedule = db.execute('SELECT * FROM awd_rounds WHERE id = ?', (schedule_id,)).fetchone()
+            if schedule is None or not 1 <= round_no <= schedule['total_rounds']:
+                return jsonify(error='轮次无效'), 400
+        else:
+            return jsonify(error='查询模式无效'), 400
+        flag_scope = {'mode': mode, 'round_no': round_no}
+        if schedule is not None:
+            start, end = round_interval(schedule, round_no)
+            conditions.extend([('time >= ?', start), ('time < ?', end)])
+            flag_scope.update(schedule_id=schedule['id'], start_time=start, end_time=end)
+
     for column in ['sploit', 'status', 'team']:
-        value = request.form[column]
+        value = request.form.get(column, '')
         if value:
             conditions.append(('{} = ?'.format(column), value))
     for column in ['flag', 'checksystem_response']:
-        value = request.form[column]
+        value = request.form.get(column, '')
         if value:
             conditions.append(('INSTR(LOWER({}), ?)'.format(column), value.lower()))
     for param in ['time-since', 'time-until']:
-        value = request.form[param].strip()
+        value = request.form.get(param, '').strip()
         if value:
             timestamp = round(datetime.strptime(value, FORM_DATETIME_FORMAT).timestamp())
             sign = '>=' if param == 'time-since' else '<='
             conditions.append(('time {} ?'.format(sign), timestamp))
-    page_number = int(request.form['page-number'])
+    page_number = int(request.form.get('page-number', '1'))
     if page_number < 1:
         raise ValueError('Invalid page-number')
 
@@ -75,11 +91,13 @@ def show_flags():
     args = conditions_args
     total_count = database.query(sql, args)[0][0]
 
+    teams = reloader.get_config().get('TEAMS') or {}
     return jsonify({
-        'rows': [dict(item) for item in flags],
+        'rows': [dict(item, ip=flag_record_ip(item['team'], teams)) for item in flags],
 
         'rows_per_page': FLAGS_PER_PAGE,
         'total_count': total_count,
+        'flag_scope': flag_scope,
     })
 
 

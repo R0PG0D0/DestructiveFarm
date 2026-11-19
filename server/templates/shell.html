@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>持久终端 · {{ target }} · RoundBreaker</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; background: #0b1412; color: #d7e5df; }
+      body { display: flex; flex-direction: column; font: 13px/1.5 "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+      header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #122420; border-bottom: 1px solid #23423b; }
+      header strong { font-size: 13px; font-weight: 600; }
+      header span { color: #8fb3a8; }
+      header .hint { color: #6f8f85; font-size: 11px; }
+      header .spacer { flex: 1; }
+      header button, form button { border: 1px solid #2f5a4f; border-radius: 6px; background: #17332c; color: #d7e5df; padding: 4px 10px; font: inherit; cursor: pointer; }
+      header button:hover, form button:hover { background: #21493f; }
+      #output { flex: 1; margin: 0; padding: 14px 16px; overflow: auto; white-space: pre-wrap; word-break: break-all; background: #07100e; }
+      #output .notice { color: #7f9f95; }
+      form { display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid #23423b; background: #122420; }
+      form input { flex: 1; min-width: 0; border: 1px solid #2f5a4f; border-radius: 6px; background: #07100e; color: #d7e5df; padding: 7px 10px; font: inherit; outline: none; }
+      form input:focus { border-color: #3f8f78; }
+      .status { color: #f0b6a8; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>持久终端</strong>
+      <span>{{ target }}</span>
+      <span id="state">连接中…</span>
+      <span class="hint">关闭页面不会结束会话</span>
+      <span class="spacer"></span>
+      <button id="ctrl-c" type="button">Ctrl+C</button>
+      <button id="close" type="button">结束持久会话</button>
+    </header>
+    <pre id="output" aria-live="polite"></pre>
+    <form id="line">
+      <input id="command" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="输入命令后回车；交互式 shell 可直接执行 cat /home/flag" autofocus />
+      <button type="submit">发送</button>
+    </form>
+    <script>
+      (function () {
+        'use strict';
+        var sessionId = {{ session_id|tojson }};
+        var output = document.getElementById('output');
+        var state = document.getElementById('state');
+        var input = document.getElementById('command');
+        var offset = 0, stopped = false, decoder = new TextDecoder();
+
+        function stripAnsi(text) {
+          return text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '');
+        }
+        function append(text) {
+          if (!text) return;
+          var atBottom = output.scrollTop + output.clientHeight >= output.scrollHeight - 30;
+          output.appendChild(document.createTextNode(stripAnsi(text)));
+          if (atBottom) output.scrollTop = output.scrollHeight;
+        }
+        function setState(text, error) {
+          state.textContent = text;
+          state.className = error ? 'status' : '';
+        }
+        function poll() {
+          if (stopped) return;
+          fetch('/api/awd/shells/' + encodeURIComponent(sessionId) + '/output?offset=' + offset, {
+            credentials: 'same-origin'
+          }).then(function (response) {
+            if (response.status === 404) { stopped = true; setState('会话已结束', true); return null; }
+            return response.json();
+          }).then(function (data) {
+            if (!data) return;
+            if (data.error) { setState(data.error, true); return; }
+            var raw = atob(data.data || '');
+            var bytes = new Uint8Array(raw.length);
+            for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            append(decoder.decode(bytes, {stream: true}));
+            offset = data.next;
+            if (data.eof) { stopped = true; setState('会话已结束', true); return; }
+            setState('已连接');
+            setTimeout(poll, 250);
+          }).catch(function () {
+            if (!stopped) setTimeout(poll, 800);
+          });
+        }
+        function send(text) {
+          if (stopped) return;
+          fetch('/api/awd/shells/' + encodeURIComponent(sessionId) + '/input', {
+            method: 'POST', credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({data: text})
+          }).catch(function () {});
+        }
+        document.getElementById('line').addEventListener('submit', function (event) {
+          event.preventDefault();
+          send(input.value + '\n');
+          input.value = '';
+        });
+        document.getElementById('ctrl-c').addEventListener('click', function () {
+          send('\u0003');
+          input.focus();
+        });
+        document.getElementById('close').addEventListener('click', function () {
+          stopped = true;
+          fetch('/api/awd/shells/' + encodeURIComponent(sessionId), {
+            method: 'DELETE', credentials: 'same-origin', keepalive: true
+          }).finally(function () { window.close(); });
+        });
+        poll();
+      }());
+    </script>
+  </body>
+</html>

@@ -110,3 +110,13 @@ venv.bak/
 # End of https://www.gitignore.io/api/python
 
 .DS_Store
+
+# RoundBreaker generated discovery data
+/server/scan_runs/
+/server/awd_uploads/
+
+# RoundBreaker bulk flag-capture run directories
+/server/flag_runs/
+
+# Local verification snapshots and temporary development artifacts
+/artifacts/

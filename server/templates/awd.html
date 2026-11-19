@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no"
+    />
+    <meta name="description" content="" />
+    <meta name="author" content="" />
+    <link rel="icon" href="/static/favicon.png" />
+
+    <title>RoundBreaker</title>
+
+    <link href="/static/css/bootswatch-flatly.css" rel="stylesheet" />
+
+    <link href="/static/css/awd.css?v=target-retry-2" rel="stylesheet" />
+  </head>
+
+  <body class="console-app">
+    <header class="console-header">
+      <div class="console-header-inner">
+        <a class="console-brand" href="/"
+          ><span class="brand-mark"
+            ><svg
+              class="ui-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 21V4m0 0c4-4 8 4 16 0v11c-8 4-12-4-16 0"
+              /></svg></span
+          ><span>RoundBreaker</span></a
+        >
+      </div>
+    </header>
+
+    <main class="console-main">
+      <section class="query-card" aria-labelledby="query-title">
+        <div class="query-card-heading">
+          <div class="query-title-group">
+            <span class="section-icon"
+              ><svg
+                class="ui-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m16 16 5 5" /></svg
+            ></span>
+            <div>
+              <h1 id="query-title">查询 Flag</h1>
+              <p>集中查看脚本结果，按 IP 与状态快速筛选。</p>
+            </div>
+          </div>
+          <div class="awd-toolbar" role="toolbar" aria-label="竞赛操作">
+            <button
+              id="reset-btn"
+              type="button"
+              class="action-btn action-btn-danger"
+              aria-haspopup="dialog"
+              aria-controls="reset-dialog"
+            >
+              <svg
+                class="ui-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 11a8 8 0 1 1-2.34-5.66" />
+                <path d="M20 4v7h-7" />
+              </svg><span>重置</span>
+            </button><button
+              id="round-settings-btn"
+              type="button"
+              class="action-btn"
+              aria-expanded="false"
+              aria-controls="round-settings"
+            >
+              <svg
+                class="ui-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" /></svg
+              ><span>时间设置</span></button
+            ><button
+              id="exploit-btn"
+              type="button"
+              class="action-btn"
+              aria-expanded="false"
+              aria-controls="exploit-import"
+            >
+              <svg
+                class="ui-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 16V3m-5 5 5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"
+                /></svg
+              ><span>导入EXP</span></button
+            ><button id="probe-btn" type="button" class="action-btn">
+              <svg
+                class="ui-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="3" />
+                <path
+                  d="M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8"
+                /></svg
+              ><span>探活</span>
+            </button>
+            <div class="round-control" role="group" aria-label="比赛轮次与状态">
+              <label class="round-picker" for="round-select"
+                ><span class="round-picker-caption">轮次</span
+                ><select id="round-select" aria-label="比赛轮次"></select
+                ><svg
+                  class="ui-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m8 10 4 4 4-4" /></svg
+              ></label>
+              <span class="round-divider" aria-hidden="true"></span>
+              <span
+                id="round-total"
+                class="round-total"
+                aria-label="比赛总轮数"
+              ></span>
+              <span
+                id="match-phase"
+                class="match-phase"
+                role="status"
+                aria-live="polite"
+                >未设置</span
+              >
+            </div>
+          </div>
+        </div>
+        <form id="show-flags-form">
+          <div class="filter-grid">
+            <div class="filter-field">
+              <label for="sploit-select">利用脚本</label>
+              <select
+                class="form-control form-control-sm"
+                id="sploit-select"
+                name="sploit"
+              >
+                <option value="">全部</option>
+                {% for item in distinct_values['sploit'] %}
+                <option value="{{ item }}">
+                  {{ '手动提交' if item == 'Manual' else item }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="team-select">IP</label>
+              <select
+                class="form-control form-control-sm"
+                id="team-select"
+                name="team"
+              >
+                <option value="">全部</option>
+                {% for item in distinct_values['team'] %}
+                {% set ip = flag_ips[item] %}
+                <option value="{{ item }}">{{ ip or item }}{% if ip and ip != item %} · {{ item }}{% endif %}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="status-select">状态</label>
+              <select
+                class="form-control form-control-sm"
+                id="status-select"
+                name="status"
+              >
+                <option value="">全部</option>
+                {% set status_labels = {'QUEUED': '排队中', 'ACCEPTED':
+                'own', 'REJECTED': 'reject', 'SKIPPED': '已跳过'} %} {% for
+                item in distinct_values['status'] %}
+                <option value="{{ item }}">
+                  {{ status_labels.get(item, item) }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="filter-submit">
+              <button type="submit" class="query-button">
+                <svg
+                  class="ui-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="10.5" cy="10.5" r="6.5" />
+                  <path d="m16 16 5 5" /></svg
+                ><span>查询</span>
+              </button>
+            </div>
+          </div>
+          <input type="hidden" value="1" id="page-number" name="page-number" />
+        </form>
+        <div
+          id="awd-action-panel"
+          class="awd-action-panel"
+          style="display: none"
+        >
+          <div class="action-content">
+            <div class="awd-action-inner">
+              <div
+                id="round-settings"
+                class="awd-action-section"
+                style="display: none"
+              >
+                <form id="round-form" class="form-inline">
+                  <label for="match-start" class="mr-2">开始</label>
+                  <select
+                    id="match-start"
+                    name="start_time"
+                    class="form-control form-control-sm mr-3"
+                    aria-label="当天开始时间（24小时制）"
+                  ></select>
+                  <label for="match-end" class="mr-2">结束</label>
+                  <select
+                    id="match-end"
+                    name="end_time"
+                    class="form-control form-control-sm mr-3"
+                    aria-label="当天结束时间（24小时制）"
+                  ></select>
+                  <label for="match-rounds" class="mr-2">轮数</label>
+                  <input
+                    id="match-rounds"
+                    name="total_rounds"
+                    type="number"
+                    min="1"
+                    max="10000"
+                    value="10"
+                    class="form-control form-control-sm mr-3"
+                    required
+                  />
+                </form>
+              </div>
+              <div
+                id="exploit-import"
+                class="awd-action-section"
+                style="display: none"
+              >
+                <div class="exp-import-row">
+                  <form id="exploit-form" class="form-inline">
+                    <input
+                      type="file"
+                      name="file"
+                      class="form-control-file form-control-sm"
+                      aria-label="选择 EXP 文件"
+                      required
+                    />
+                    <button class="btn btn-primary btn-sm">确认导入EXP</button>
+                  </form>
+                  <div class="exp-import-records">
+                    <span id="exp-import-summary" class="exp-import-summary" role="status">正在读取导入记录…</span>
+                    <ul id="exp-import-list" aria-label="本轮已导入的 EXP 文件" hidden></ul>
+                  </div>
+                </div>
+              </div>
+              <div
+                id="network-scan"
+                class="awd-action-section network-scan"
+                style="display: none"
+              >
+                <div class="scan-heading">
+                  <div class="scan-identity">
+                    <h3>B端探活</h3>
+                    <input
+                      id="scan-target-ip"
+                      class="scan-ip"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      spellcheck="false"
+                      maxlength="15"
+                      placeholder="B端 IP"
+                      aria-label="要扫描的 B端 IP"
+                      title="输入内网 IPv4；开始扫描时将按其所属 B段确认范围"
+                    />
+                  </div>
+                  <div class="scan-actions">
+                    <button
+                      id="scan-start"
+                      type="button"
+                      class="action-btn"
+                      disabled
+                    >
+                      开始扫描
+                    </button>
+                    <button
+                      id="scan-cancel"
+                      type="button"
+                      class="action-btn"
+                      style="display: none"
+                    >
+                      停止扫描
+                    </button>
+                    <button
+                      type="button"
+                      class="action-btn scan-import-action"
+                      title="请先扫描，获得 IP 结果后再导入"
+                      aria-busy="false"
+                      disabled
+                    >
+                      导入目标
+                    </button>
+                    <button
+                      id="manual-target-open"
+                      type="button"
+                      class="action-btn"
+                      aria-haspopup="dialog"
+                      aria-controls="manual-target-dialog"
+                    >
+                      人工导入
+                    </button>
+                    <button id="scan-port-select" type="button" class="action-btn"
+                      aria-pressed="false" aria-controls="scan-port-filter"
+                      title="暂无可选择的端口" disabled>一键选择端口</button>
+                    <button
+                      id="flag-burst-btn"
+                      type="button"
+                      class="flag-action flag-action-green flag-action-compact"
+                      aria-haspopup="dialog"
+                      title="对当前轮次目标批量执行已导入的 EXP"
+                    >
+                      <svg
+                        class="ui-icon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m13 2-9 12h7l-1 8 10-13h-7l1-7" /></svg
+                      ><span>爆flag</span></button>
+                  </div>
+                </div>
+                <p id="scan-results-note" class="scan-results-note" role="status"></p>
+                <div id="scan-port-filter" class="scan-selection-summary" hidden>
+                  <form id="scan-port-filter-form" novalidate>
+                    <label for="scan-port-input">保留端口</label>
+                    <input id="scan-port-input" class="form-control" type="text"
+                      inputmode="numeric" autocomplete="off" placeholder="例如 6666" required />
+                    <button type="submit" class="action-btn" disabled>剔除</button>
+                  </form>
+                  <p id="scan-selection-summary" role="status"></p>
+                </div>
+                <div class="scan-table-shell results-table-scroll">
+                  <table
+                    class="table table-hover scan-table"
+                    aria-label="探活与人工导入记录"
+                  >
+                    <thead>
+                      <tr>
+                        <th scope="col">IP 地址
+                          <button id="scan-select-every-ip" type="button" class="scan-select-every-ip"
+                            aria-pressed="false" hidden disabled>一键全选</button>
+                        </th>
+                        <th scope="col">端口</th>
+                        <th scope="col" class="scan-row-action">操作</th>
+                      </tr>
+                    </thead>
+                    <tbody id="scan-manual-results" aria-label="人工导入记录" hidden></tbody>
+                    <tbody id="scan-results">
+                      <tr class="empty-state">
+                        <td colspan="3">
+                          <span class="empty-icon"
+                            ><svg
+                              class="ui-icon"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.5"
+                              aria-hidden="true"
+                            >
+                              <rect x="3" y="4" width="18" height="13" rx="2" />
+                              <path
+                                d="M8 21h8m-4-4v4M7 9h4m-4 3h7"
+                              /></svg></span
+                          ><strong>暂无符合条件的IP</strong>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <div id="manual-target-status" class="sr-only" role="status"></div>
+                </div>
+                <nav id="scan-page-controls" class="scan-page-controls" hidden aria-label="扫描结果分页">
+                  <button id="scan-prev-page" type="button" class="action-btn">上一页</button>
+                  <span id="scan-page-label" aria-live="polite"></span>
+                  <button id="scan-next-page" type="button" class="action-btn">下一页</button>
+                </nav>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div
+        class="query-status"
+        role="status"
+        aria-live="polite"
+        style="display: none"
+      ></div>
+
+      <section
+        class="search-results results-card"
+        style="display: none"
+        aria-label="Flag 查询结果"
+      >
+        <div class="results-heading">
+          <div>
+            <h2>Flag 记录</h2>
+            <p><span id="flag-round-context"></span>共找到 <span class="total-count"></span> 个 Flag</p>
+          </div>
+          <div class="flag-header-tools">
+            <div class="flag-action-buttons" role="group" aria-label="Flag操作">
+              <button
+                id="persistence-btn"
+                type="button"
+                class="flag-action flag-action-red"
+                title="为当前轮次已拿到 Flag 的目标安装 PHP 并部署 rcm.php"
+              >
+                <svg
+                  class="ui-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7l-9-4Z" />
+                  <path d="M12 8v5m0 3v.1" /></svg
+                ><span>一键注入不死马</span>
+              </button>
+            </div>
+            <ul class="pagination pagination-sm" aria-label="结果分页"></ul>
+          </div>
+        </div>
+        <div class="results-table-scroll">
+          <table class="table table-hover">
+            <thead>
+              <tr class="table-secondary">
+                <th scope="col">利用脚本</th>
+                <th scope="col">IP</th>
+                <th scope="col">Flag</th>
+                <th scope="col">接收时间</th>
+                <th scope="col">状态</th>
+                <th scope="col">终端</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="terminal-panel" class="terminal-panel" style="display: none">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <strong>终端查看器</strong>
+            <button type="button" class="terminal-close" id="close-terminal">
+              关闭
+            </button>
+          </div>
+          <pre id="terminal-output" class="terminal-output mb-0"></pre>
+        </div>
+        <ul class="pagination pagination-sm"></ul>
+      </section>
+    </main>
+
+    <div id="awd-toast" class="awd-toast" role="status"></div>
+
+    <dialog
+      id="flag-action-dialog"
+      class="flag-action-dialog"
+      aria-labelledby="flag-action-title"
+    >
+      <div class="action-dialog-heading">
+        <h3 id="flag-action-title"></h3>
+        <button
+          type="button"
+          id="flag-action-close"
+          class="terminal-close"
+          aria-label="关闭操作说明"
+        >
+          关闭
+        </button>
+      </div>
+      <p id="flag-action-description"></p>
+    </dialog>
+
+    <dialog
+      id="manual-target-dialog"
+      class="flag-action-dialog manual-target-dialog"
+      aria-labelledby="manual-target-title"
+      aria-describedby="manual-target-hint"
+    >
+      <div class="action-dialog-heading">
+        <h3 id="manual-target-title">人工导入</h3>
+        <button id="manual-target-close" type="button" class="terminal-close">
+          关闭
+        </button>
+      </div>
+      <p id="manual-target-hint">记录保存在当前浏览器，不会进行网络探测。</p>
+      <form id="manual-target-form" novalidate>
+        <div class="manual-target-fields">
+          <label for="manual-target-ip">IP 地址
+            <input id="manual-target-ip" type="text" class="form-control"
+              placeholder="例如 192.0.2.10" maxlength="47" autocomplete="off"
+              spellcheck="false" required autofocus />
+          </label>
+          <div>
+            <label for="manual-target-port">端口</label>
+            <textarea id="manual-target-port" class="form-control" rows="2"
+              placeholder="例如 80, 443, 8080" spellcheck="false"
+              aria-describedby="manual-port-hint" autocomplete="off" required></textarea>
+            <small id="manual-port-hint">多个端口用逗号、空格或换行分隔。</small>
+          </div>
+        </div>
+        <button type="submit" class="query-button">确认导入</button>
+      </form>
+      <p id="manual-target-message" class="manual-target-message" role="status"></p>
+    </dialog>
+
+    <dialog
+      id="reset-dialog"
+      class="flag-action-dialog reset-dialog"
+      aria-labelledby="reset-title"
+      aria-describedby="reset-description"
+    >
+      <div class="action-dialog-heading">
+        <h3 id="reset-title">重置 RoundBreaker</h3>
+        <button id="reset-close" type="button" class="terminal-close">取消</button>
+      </div>
+      <p id="reset-description">此操作会删除所有已导入 EXP、探活和扫描线索、目标、所有轮次与 Flag 记录，并关闭当前终端会话。浏览器中的人工导入目标也会清空。</p>
+      <form id="reset-form">
+        <label class="reset-confirmation">
+          <input id="reset-confirm" type="checkbox" />
+          <span>我确认清空以上数据</span>
+        </label>
+        <div class="reset-dialog-actions">
+          <button id="reset-cancel" type="button" class="action-btn">取消</button>
+          <button id="reset-submit" type="submit" class="reset-confirm-btn" disabled>确认重置</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="/static/js/jquery.min.js"></script>
+    <script src="/static/js/ui.js?v=target-retry-1"></script>
+    <script src="/static/js/scan-port-filter.js?v=persist-port-prune-1"></script>
+    <script src="/static/js/awd.js?v=scan-delete-fix-1"></script>
+    <script src="/static/js/manual-targets.js?v=target-retry-1"></script>
+  </body>
+</html>

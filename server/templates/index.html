@@ -1,150 +1,253 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="">
-    <meta name="author" content="">
-    <link rel="icon" href="/static/favicon.png">
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no"
+    />
+    <meta name="description" content="" />
+    <meta name="author" content="" />
+    <link rel="icon" href="/static/favicon.png" />
 
-    <title>Destructive Farm - Server</title>
+    <title>RoundBreaker</title>
 
-    <link href="/static/css/bootswatch-flatly.css" rel="stylesheet">
-    <link href="/static/css/style.css" rel="stylesheet">
-</head>
+    <link href="/static/css/bootswatch-flatly.css" rel="stylesheet" />
 
-<body>
+    <link href="/static/css/awd.css?v=import-cursor-1" rel="stylesheet" />
+  </head>
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark py-0">
-    <img class="logo" src="/static/img/dvteam_white.png">
-    <div class="navbar-brand">Destructive Farm</div>
-</nav>
+  <body class="console-app">
+    <header class="console-header">
+      <div class="console-header-inner">
+        <a class="console-brand" href="/"
+          ><span class="brand-mark"
+            ><svg
+              class="ui-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 21V4m0 0c4-4 8 4 16 0v11c-8 4-12-4-16 0"
+              /></svg></span
+          ><span>RoundBreaker</span></a
+        >
+      </div>
+    </header>
 
-<div class="container mt-4">
-    <div class="row mb-4">
-        <div class="col-lg-8">
-            <div class="card border-light">
-                <div class="card-body">
-                    <h4 class="card-title">Show Flags</h4>
-                    <form id="show-flags-form">
-                        <div class="row mb-2">
-                            <div class="col-md-4">
-                                <label for="sploit-select">Sploit</label>
-                                <select class="form-control form-control-sm" id="sploit-select" name="sploit">
-                                    <option value="">All</option>
-                                    {% for item in distinct_values['sploit'] %}
-                                    <option>{{ item }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="col-md-4">
-                                <label for="team-select">Team</label>
-                                <select class="form-control form-control-sm" id="team-select" name="team">
-                                    <option value="">All</option>
-                                    {% for item in distinct_values['team'] %}
-                                    <option>{{ item }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="col-md-4">
-                                <label for="flag-input">
-                                    Flag
-                                    <small class="text-muted ml-2">substring, case-insensitive</small>
-                                </label>
-                                <input type="text" class="form-control form-control-sm" id="flag-input" name="flag">
-                            </div>
-                        </div>
-                        <div class="row mb-3">
-                            <div class="col-md-3">
-                                <label for="time-since-input">
-                                    Since
-                                    <small class="text-muted ml-2">{{ server_tz_name }}</small>
-                                </label>
-                                <input type="text" class="form-control form-control-sm" id="time-since-input"
-                                       name="time-since"
-                                       placeholder="yyyy-mm-dd hh:mm">
-                            </div>
-                            <div class="col-md-3">
-                                <label for="time-until-input">
-                                    Until
-                                    <small class="text-muted ml-2">{{ server_tz_name }}</small>
-                                </label>
-                                <input type="text" class="form-control form-control-sm" id="time-until-input"
-                                       name="time-until"
-                                       placeholder="yyyy-mm-dd hh:mm">
-                            </div>
-                            <div class="col-md-2">
-                                <label for="status-select">Status</label>
-                                <select class="form-control form-control-sm" id="status-select" name="status">
-                                    <option value="">All</option>
-                                    {% for item in distinct_values['status'] %}
-                                    <option>{{ item }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="col-md-4">
-                                <label for="checksystem-response-input">
-                                    Checksystem response
-                                </label>
-                                <input type="text" class="form-control form-control-sm" id="checksystem-response-input"
-                                       name="checksystem_response">
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-12">
-                                <button type="submit" class="btn btn-primary btn-sm submit-btn">Show</button>
-                            </div>
-                        </div>
-                        <input type="hidden" value="1" id="page-number" name="page-number">
-                    </form>
-                </div>
+    <main class="console-main">
+      <section class="query-card" aria-labelledby="query-title">
+        <div class="query-card-heading">
+          <div class="query-title-group">
+            <span class="section-icon"
+              ><svg
+                class="ui-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m16 16 5 5" /></svg
+            ></span>
+            <div>
+              <h1 id="query-title">查询 Flag</h1>
+              <p>集中查看脚本结果，按队伍与状态快速筛选。</p>
             </div>
+          </div>
+        </div>
+        <form id="show-flags-form">
+          <div class="filter-grid">
+            <div class="filter-field">
+              <label for="sploit-select">利用脚本</label>
+              <select
+                class="form-control form-control-sm"
+                id="sploit-select"
+                name="sploit"
+              >
+                <option value="">全部</option>
+                {% for item in distinct_values['sploit'] %}
+                <option value="{{ item }}">
+                  {{ '手动提交' if item == 'Manual' else item }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="team-select">IP</label>
+              <select
+                class="form-control form-control-sm"
+                id="team-select"
+                name="team"
+              >
+                <option value="">全部</option>
+                {% for item in distinct_values['team'] %}
+                <option value="{{ item }}">{{ item }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="status-select">状态</label>
+              <select
+                class="form-control form-control-sm"
+                id="status-select"
+                name="status"
+              >
+                <option value="">全部</option>
+                {% set status_labels = {'QUEUED': '排队中', 'ACCEPTED':
+                '已接受', 'REJECTED': '已拒绝', 'SKIPPED': '已跳过'} %} {% for
+                item in distinct_values['status'] %}
+                <option value="{{ item }}">
+                  {{ status_labels.get(item, item) }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="filter-submit">
+              <button type="submit" class="query-button">
+                <svg
+                  class="ui-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="10.5" cy="10.5" r="6.5" />
+                  <path d="m16 16 5 5" /></svg
+                ><span>查询</span>
+              </button>
+            </div>
+          </div>
+          <input type="hidden" value="1" id="page-number" name="page-number" />
+        </form>
+      </section>
+
+      <div
+        class="query-status"
+        role="status"
+        aria-live="polite"
+        style="display: none"
+      ></div>
+
+      <section
+        class="search-results results-card"
+        style="display: none"
+        aria-label="Flag 查询结果"
+      >
+        <div class="results-heading">
+          <div>
+            <h2>Flag 记录</h2>
+            <p>共找到 <span class="total-count"></span> 个 Flag</p>
+          </div>
+
+          <div class="flag-header-tools">
+            <div class="flag-action-buttons" role="group" aria-label="Flag操作">
+              <button
+                id="flag-burst-btn"
+                type="button"
+                class="flag-action flag-action-green"
+                aria-haspopup="dialog"
+                title="对当前轮次目标批量执行已导入的 EXP"
+              >
+                <svg
+                  class="ui-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m13 2-9 12h7l-1 8 10-13h-7l1-7" /></svg
+                ><span>爆flag</span></button
+              ><button
+                id="persistence-btn"
+                type="button"
+                class="flag-action flag-action-red"
+                aria-haspopup="dialog"
+                title="界面入口，不会向目标写入文件"
+              >
+                <svg
+                  class="ui-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3 3 7v5c0 5 9 9 9 9s9-4 9-9V7l-9-4Z" />
+                  <path d="M12 8v5m0 3v.1" /></svg
+                ><span>一键注入不死马</span>
+              </button>
+            </div>
+            <ul class="pagination pagination-sm" aria-label="结果分页"></ul>
+          </div>
         </div>
 
-        <div class="col-lg-4">
-            <div class="card border-light">
-                <div class="card-body">
-                    <h4 class="card-title">Add Flags Manually</h4>
-                    <form id="post-flags-manual-form">
-                        <label for="text-with-flags">
-                            Text with flags
-                            <small class="text-muted ml-2">flag format: {{ flag_format }}</small>
-                        </label>
-                        <textarea class="form-control form-control-sm mb-3" id="text-with-flags" name="text"></textarea>
-                        <button type="submit" class="btn btn-primary btn-sm">Send</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="mb-3 text-center query-status"></div>
-
-    <div class="search-results" style="display: none;">
-        <p>Found <span class="total-count"></span> flags</p>
-
-        <ul class="pagination pagination-sm"></ul>
-
-        <table class="table table-hover">
+        <div class="results-table-scroll">
+          <table class="table table-hover">
             <thead>
-            <tr class="table-secondary">
-                <th scope="col">Sploit</th>
-                <th scope="col">Team</th>
+              <tr class="table-secondary">
+                <th scope="col">利用脚本</th>
+                <th scope="col">队伍</th>
                 <th scope="col">Flag</th>
-                <th scope="col">Time</th>
-                <th scope="col">Status</th>
-                <th scope="col">Checksystem Response</th>
-            </tr>
+                <th scope="col">接收时间</th>
+                <th scope="col">状态</th>
+                <th scope="col">终端</th>
+              </tr>
             </thead>
             <tbody></tbody>
-        </table>
+          </table>
+        </div>
+
+        <div id="terminal-panel" class="terminal-panel" style="display: none">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <strong>终端查看器</strong>
+            <button type="button" class="terminal-close" id="close-terminal">
+              关闭
+            </button>
+          </div>
+          <pre id="terminal-output" class="terminal-output mb-0"></pre>
+        </div>
 
         <ul class="pagination pagination-sm"></ul>
-    </div>
-</div>
+      </section>
+    </main>
 
-<script src="/static/js/jquery.min.js"></script>
-<script src="/static/js/ui.js"></script>
+    <dialog
+      id="flag-action-dialog"
+      class="flag-action-dialog"
+      aria-labelledby="flag-action-title"
+    >
+      <div class="action-dialog-heading">
+        <h3 id="flag-action-title"></h3>
+        <button
+          type="button"
+          id="flag-action-close"
+          class="terminal-close"
+          aria-label="关闭操作说明"
+        >
+          关闭
+        </button>
+      </div>
+      <p id="flag-action-description"></p>
+    </dialog>
 
-</body>
+    <script src="/static/js/jquery.min.js"></script>
+    <script src="/static/js/ui.js?v=flag-actions-1"></script>
+  </body>
 </html>

@@ -23,3 +23,21 @@ textarea {
 #text-with-flags {
     height: 80px;
 }
+
+.terminal-panel {
+    margin: 1rem 0;
+    padding: 0.75rem;
+    border: 1px solid #dee2e6;
+    border-radius: 0.25rem;
+    background: #f8f9fa;
+}
+
+.terminal-output {
+    min-height: 120px;
+    padding: 0.75rem;
+    overflow: auto;
+    color: #d7f9e9;
+    background: #17212b;
+    border-radius: 0.25rem;
+    white-space: pre-wrap;
+}
