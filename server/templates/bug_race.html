@@ -1,7 +1,6 @@
-{% extends 'workspace_base.html' %}
+{% extends 'hunting_base.html' %}
 
 {% block title %}Hunting{% endblock %}
-{% block main_modifier %} hunting-main{% endblock %}
 {% block main_label %}aria-label="Hunting"{% endblock %}
 
 {% macro action_icon(path) -%}
@@ -12,27 +11,31 @@
 {%- endmacro %}
 
 {% block workspace %}
+  <script defer src="{{ url_for('static', filename='js/hunting-selection.js', v='2') }}"></script>
   <div class="hunting-modules">
     <form class="hunting-module hunting-cve-module" method="get"
       action="{{ url_for('bug_race_workspace') }}" role="search">
       <div class="hunting-field">
         <label for="hunting-cve">使用的 CVE</label>
-        <input class="advisory-input" id="hunting-cve" type="search" name="q"
-          value="{{ advisory_query }}" maxlength="1024" autocomplete="off" required />
+        <select class="advisory-input" id="hunting-cve" name="q" autocomplete="off" required>
+          <option value=""></option>
+          {% for repository in repositories %}
+            <option value="{{ repository.id }}">{{ repository.id }}{% if repository.name != repository.id %} · {{ repository.name }}{% endif %}</option>
+          {% else %}
+            <option disabled>暂无本地 CVE 仓库</option>
+          {% endfor %}
+        </select>
       </div>
       <div class="hunting-field">
         <label for="hunting-look-selection">选择 FOFA Excel 资产清单</label>
         <select class="advisory-input hunting-look-selection" id="hunting-look-selection"
-          name="look_id"{% if look_reports %} required{% else %} disabled{% endif %}>
-          {% if not look_reports %}
-            <option value="">暂无 FOFA Excel 清单，请先执行 Look</option>
-          {% else %}
-            {% for report in look_reports %}
-              <option value="{{ report.id }}"{% if report.id == selected_look_id %} selected{% endif %}>
-                {{ report.fofa_query|truncate(72, true, '…') }} · 有效 {{ report.valid_count }} 条 · {{ report.id }}
-              </option>
-            {% endfor %}
-          {% endif %}
+          name="look_id" autocomplete="off" required>
+          <option value=""></option>
+          {% for report in look_reports %}
+            <option value="{{ report.id }}">
+              {{ report.fofa_query|truncate(72, true, '…') }} · 有效 {{ report.valid_count }} 条 · {{ report.id }}
+            </option>
+          {% endfor %}
         </select>
       </div>
       <button class="hunting-button hunting-primary" type="submit" formmethod="post"
@@ -91,22 +94,49 @@
     {% endif %}
   </section>
 
-  {% if repositories %}
-    <section class="advisory-results repository-results" aria-label="已拉取的漏洞仓库">
-      {% for repository in repositories %}
-        <article class="advisory-result hunting-case repository-result">
-          <div>
-            <h2>{{ repository.id }}</h2>
-          </div>
-          <div class="repository-framework">{{ repository.target_framework }}</div>
-          <div class="hunting-case-action">
-            <a class="hunting-button hunting-primary" href="{{ url_for('hunting_repository_workspace', repo_id=repository.id) }}"
-              aria-label="查看 {{ repository.id }} 文件">查看</a>
-          </div>
-        </article>
-      {% endfor %}
-    </section>
-  {% endif %}
+  <section class="repository-browser" aria-label="漏洞记录">
+    <table class="repository-file-table repository-index">
+      <thead>
+        <tr><th scope="col">漏洞名称</th><th scope="col">组件描述</th><th scope="col">操作</th></tr>
+      </thead>
+      <tbody>
+        {% for repository in repositories %}
+          <tr>
+            <th scope="row">{{ repository.id }}</th>
+            <td>{{ repository.target_framework }}</td>
+            <td>
+              <div class="repository-file-actions">
+                <a class="hunting-button" href="{{ url_for('hunting_repository_workspace', repo_id=repository.id) }}"
+                  aria-label="查看 {{ repository.id }} 文件">查看</a>
+                <a class="hunting-button" href="{{ url_for('edit_hunting_repository', repo_id=repository.id) }}"
+                  aria-label="编辑 {{ repository.id }}">编辑</a>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+        {% for case in cases %}
+          <tr>
+            <th scope="row">{{ case.id }}</th>
+            <td>{{ case.notes.affected_conditions or '待补充' }}</td>
+            <td>
+              {% if fofa_note %}
+                <form method="post" action="{{ url_for('hunting_cve_workspace', cve_id=case.id) }}">
+                  <input type="hidden" name="fofa_note" value="{{ fofa_note }}" />
+                  <button class="hunting-button" type="submit" aria-label="查看 {{ case.id }}">查看</button>
+                </form>
+              {% else %}
+                <a class="hunting-button" href="{{ url_for('hunting_cve_workspace', cve_id=case.id) }}"
+                  aria-label="查看 {{ case.id }}">查看</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        {% if not repositories and not cases %}
+          <tr><td colspan="3" class="repository-empty">暂无漏洞记录</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </section>
 
   {% if run %}
     <section class="hunting-run-summary" aria-label="核查任务已创建">
@@ -119,32 +149,8 @@
     </section>
   {% endif %}
 
-  {% if cases or other_advisories %}
-    <section class="advisory-results" aria-label="CVE 记录">
-      {% for case in cases %}
-        <article class="advisory-result hunting-case">
-          <div>
-            <p class="hunting-caption">漏洞编号</p>
-            <h2>{{ case.id }}</h2>
-            {% if case.advisory %}<p>{{ case.advisory.title }}</p>{% endif %}
-          </div>
-          <div>
-            <p class="hunting-caption">本地记录</p>
-            <p class="hunting-text">{{ case.notes.affected_conditions or '可继续补充核查记录' }}</p>
-          </div>
-          <div class="hunting-case-action">
-            {% if fofa_note %}
-              <form method="post" action="{{ url_for('hunting_cve_workspace', cve_id=case.id) }}">
-                <input type="hidden" name="fofa_note" value="{{ fofa_note }}" />
-                <button class="hunting-button" type="submit" aria-label="查看 {{ case.id }}">查看</button>
-              </form>
-            {% else %}
-              <a class="hunting-button" href="{{ url_for('hunting_cve_workspace', cve_id=case.id) }}"
-                aria-label="查看 {{ case.id }}">查看</a>
-            {% endif %}
-          </div>
-        </article>
-      {% endfor %}
+  {% if other_advisories %}
+    <section class="advisory-results" aria-label="其他公告">
       {% for advisory in other_advisories %}
         <article class="advisory-result">
           <h2>{{ advisory.title }}</h2>
@@ -153,7 +159,7 @@
         </article>
       {% endfor %}
     </section>
-  {% elif advisory_query %}
+  {% elif advisory_query and not cases and advisory_query not in repository_ids %}
     <p class="hunting-feedback" role="status">没有找到完全匹配的本地公告。</p>
   {% endif %}
 {% endblock %}

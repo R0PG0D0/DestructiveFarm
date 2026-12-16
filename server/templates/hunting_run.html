@@ -1,9 +1,9 @@
-{% extends 'workspace_base.html' %}
+{% extends 'hunting_base.html' %}
 
 {% block title %}核查计划 {{ run.cve }}{% endblock %}
 
 {% block workspace %}
-  <a class="workspace-back" href="{{ url_for('bug_race_workspace', q=run.cve, look_id=run.look_id) }}">
+  <a class="workspace-back" href="{{ url_for('bug_race_workspace', q=run.cve) }}">
     <span class="workspace-arrow" aria-hidden="true"></span>
     返回 Hunting
   </a>

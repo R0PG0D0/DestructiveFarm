@@ -3,9 +3,9 @@
 {% block title %}Agent 工具检查{% endblock %}
 
 {% block workspace %}
-  <a class="workspace-back" href="{{ url_for('bug_race_workspace') }}">
+  <a class="workspace-back" href="{{ url_for('settings_workspace') }}">
     <span class="workspace-arrow" aria-hidden="true"></span>
-    返回 Hunting
+    返回接口设置
   </a>
   <h1 id="workspace-title">Agent 工具检查</h1>
   <section class="workspace-placeholder" aria-labelledby="agent-provider-title">
@@ -16,9 +16,10 @@
       <label for="agent-model">模型</label>
       <input id="agent-model" name="model" value="{{ model }}" maxlength="128" required />
       <label for="agent-key">模型 API Key</label>
-      <input id="agent-key" name="api_key" type="password" required maxlength="512"
+      <input id="agent-key" name="api_key" type="password" maxlength="512"
+        {% if agent_saved %}placeholder="留空使用已保存的 Key"{% else %}required{% endif %}
         autocomplete="off" spellcheck="false" />
-      <p>Key 仅用于本次请求。</p>
+      <p>{% if agent_saved %}切换接口地址需重新填写 Key。{% endif %}这里填写的 Key 仅用于本次请求。</p>
       <div class="agent-actions"><button type="submit">调用项目状态工具</button></div>
     </form>
     {% if error %}

@@ -1,16 +1,13 @@
-"""Read-only discovery and browsing of manually cloned Hunting repositories.
+"""Local Hunting repository browser and UTF-8 documentation editor."""
 
-Repositories are intentionally cloned by the operator on the Ubuntu host. The
-web application only indexes and displays files from the dedicated
-``instance/hunting-repos`` directory; it never executes a git command or code
-from a repository.
-"""
-
+import hashlib
 import os
 import re
 import shlex
 import subprocess
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+from threading import Lock
 from urllib.parse import unquote, urlparse
 
 from server import advisories, app
@@ -205,14 +202,14 @@ def _relative_file(repo_path, relative_path):
     if not isinstance(relative_path, str) or not relative_path:
         return None
     candidate = Path(relative_path)
-    if candidate.is_absolute() or '..' in candidate.parts:
+    if candidate.is_absolute() or any(part == '..' or part.lower() == '.git' for part in candidate.parts):
         return None
-    path = repo_path.joinpath(*candidate.parts)
-    if path.is_symlink() or not path.is_file():
-        return None
-    try:
-        path.relative_to(repo_path)
-    except ValueError:
+    path = repo_path
+    for part in candidate.parts:
+        path = path / part
+        if path.is_symlink():
+            return None
+    if not path.is_file():
         return None
     return path
 
@@ -241,10 +238,13 @@ def _repo_summary(repo_id, path):
     files = []
     for relative, file_path in _iter_files(path):
         try:
-            size = file_path.stat().st_size
+            info = file_path.stat()
         except OSError:
-            size = 0
-        files.append({'path': relative, 'name': Path(relative).name, 'size': size})
+            continue
+        files.append({
+            'path': relative, 'name': Path(relative).name, 'size': info.st_size,
+            'editable': _document_allowed(file_path, info),
+        })
     return {
         'id': repo_id,
         'path': str(path),
@@ -318,3 +318,61 @@ def read_text(repo_id, relative_path):
         'truncated': truncated,
         'size': len(data),
     }
+
+
+_document_lock = Lock()
+
+
+def _document_name(path):
+    return path.suffix.lower() in {'.md', '.txt', '.rst'} or path.name in {'README', 'LICENSE'}
+
+
+def _document_allowed(path, info):
+    return (_document_name(path) and info.st_size <= MAX_FILE_BYTES
+            and not info.st_mode & 0o111 and info.st_nlink == 1)
+
+
+def read_document(repo_id, relative_path):
+    path = file_path(repo_id, relative_path)
+    if not path or not _document_allowed(path, path.stat()):
+        return None
+    data = path.read_bytes()
+    if b'\x00' in data:
+        return None
+    try:
+        content = data.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        return None
+    return {
+        'content': content, 'version': hashlib.sha256(data).hexdigest(),
+        'bom': data.startswith(b'\xef\xbb\xbf'),
+        'newline': '\r\n' if b'\r\n' in data else '\n',
+    }
+
+
+class DocumentChanged(RepositoryError):
+    pass
+
+
+def save_document(repo_id, relative_path, content, version):
+    with _document_lock:
+        current = read_document(repo_id, relative_path)
+        if not current or current['version'] != version:
+            raise DocumentChanged('文件已改动或不可编辑，请重新打开后合并。')
+        text = content.replace('\r\n', '\n').replace('\r', '\n').replace('\n', current['newline'])
+        data = text.encode('utf-8-sig' if current['bom'] else 'utf-8')
+        if b'\x00' in data or len(data) > MAX_FILE_BYTES:
+            raise RepositoryError('请输入不超过 512 KB 的 UTF-8 文本，不能包含空字符。')
+        path = file_path(repo_id, relative_path)
+        if not path:
+            raise DocumentChanged('文件路径已更改，请重新打开。')
+        mode = path.stat().st_mode & 0o666
+        with NamedTemporaryFile(dir=path.parent, delete=False) as output:
+            temp = Path(output.name)
+            try:
+                output.write(data)
+                output.close()
+                temp.chmod(mode)
+                os.replace(temp, path)
+            finally:
+                temp.unlink(missing_ok=True)

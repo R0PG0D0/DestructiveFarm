@@ -7,10 +7,11 @@
     <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/awd.css', v='theme-2') }}" />
     {% include 'workspace_navigation_assets.html' %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/workspaces.css', v='hunting-stack-1') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/workspaces.css', v='settings-test-3') }}" />
   </head>
   <body class="console-app workspace-app workspace-shell">
     {% include 'workspace_navigation.html' %}
+    {% block workspace_header %}{% endblock %}
     <main class="workspace-main{% block main_modifier %}{% endblock %}"
       {% block main_label %}aria-labelledby="workspace-title"{% endblock %}>
       {% block workspace %}{% endblock %}

@@ -20,7 +20,7 @@ from threading import Lock
 import pandas as pd
 import requests
 
-from server import app
+from server import app, tool_settings
 
 
 FOFA_API_URL = 'https://fofa.info/api/v1/search/all'
@@ -224,6 +224,34 @@ def _parse_inputs(fofa_query, asset_count):
     return query, count
 
 
+def check_account(api_key):
+    """Verify authentication without searching or saving account data."""
+    try:
+        response = requests.get(
+            'https://fofa.info/api/v1/info/my', params={'key': api_key},
+            timeout=(4, 10), allow_redirects=False,
+        )
+        if response.status_code in (401, 403):
+            raise ApiError('FOFA 认证失败，请检查 Key 和账号权限。')
+        if response.status_code == 429:
+            raise ApiError('FOFA 请求过于频繁，请稍后重试。')
+        if response.status_code != 200:
+            raise ApiError(f'FOFA 服务返回 HTTP {response.status_code}。')
+        payload = response.json()
+    except requests.Timeout:
+        raise ApiError('连接 FOFA 超时，请稍后重试。') from None
+    except ValueError:
+        raise ApiError('FOFA 未返回有效的账号信息。') from None
+    except requests.RequestException:
+        raise ApiError('无法连接 FOFA，请检查网络。') from None
+    if not isinstance(payload, dict) or not isinstance(payload.get('error'), bool):
+        raise ApiError('FOFA 未返回有效的账号信息。')
+    if payload['error']:
+        raise ApiError('FOFA 账号验证失败，请检查 Key 和账号权限。')
+    if not any(field in payload for field in ('email', 'username', 'isvip', 'vip_level', 'user_id')):
+        raise ApiError('FOFA 响应中缺少账号信息。')
+
+
 def _request(query, count, api_key):
     encoded = base64.b64encode(query.encode('utf-8')).decode('ascii')
     params = {
@@ -254,10 +282,10 @@ def _request(query, count, api_key):
             raise ApiError('FOFA 返回了无法解析的 JSON。') from None
     except ApiError:
         raise
-    except requests.RequestException:
+    except requests.RequestException as exc:
         # Do not expose the request URL: requests may include the API key in
         # its exception text when query parameters are rendered.
-        app.logger.warning('FOFA inventory request failed', exc_info=True)
+        app.logger.warning('FOFA inventory request failed (%s)', type(exc).__name__)
         raise ApiError('FOFA API 网络请求失败，请检查网络连接。') from None
     if not isinstance(payload, dict):
         raise ApiError('FOFA 返回格式无效。')
@@ -271,15 +299,21 @@ def _request(query, count, api_key):
     results = payload.get('results')
     if not isinstance(results, list):
         raise ApiError('FOFA 返回结果缺少 results 数组。')
+    # The unmodified response becomes a downloadable file. Reject echoed credentials.
+    if api_key.encode() in payload_bytes:
+        raise ApiError('FOFA 响应包含认证信息，未保存报告。')
     return payload, results
 
 
 def run(fofa_query, asset_count):
     """Run one passive FOFA inventory and return a report descriptor."""
     query, count = _parse_inputs(fofa_query, asset_count)
-    api_key = os.environ.get('FOFA_API_KEY', '').strip()
+    try:
+        api_key = tool_settings.load().effective_fofa_key
+    except tool_settings.StorageError as exc:
+        raise ConfigurationError(str(exc)) from None
     if not api_key:
-        raise ConfigurationError('FOFA_API_KEY 未配置，请先在服务环境中配置 Key。')
+        raise ConfigurationError('请先在设置中保存 FOFA API Key，或配置环境变量 FOFA_API_KEY。')
 
     payload, raw_rows = _request(query, count, api_key)
     normalized = [_row_values(row) for row in raw_rows]

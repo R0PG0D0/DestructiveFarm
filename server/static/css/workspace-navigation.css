@@ -40,26 +40,13 @@
     cursor: pointer;
 }
 
-.workspace-nav-item:not(:disabled):hover,
+.workspace-nav-item:hover,
 .workspace-nav-item[aria-current="page"],
 .workspace-nav-item[aria-pressed="true"] {
     border-color: var(--nav-line);
     color: var(--nav-ink);
     background: var(--nav-active);
     text-decoration: none;
-}
-
-.workspace-nav-item:disabled {
-    opacity: .55;
-    cursor: default;
-}
-
-.workspace-nav-divider {
-    flex: 0 0 auto;
-    width: 22px;
-    height: 1px;
-    margin-block: 3px;
-    background: var(--nav-line);
 }
 
 .workspace-nav-bottom {

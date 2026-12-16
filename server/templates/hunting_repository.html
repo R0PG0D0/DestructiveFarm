@@ -1,7 +1,6 @@
-{% extends 'workspace_base.html' %}
+{% extends 'hunting_base.html' %}
 
 {% block title %}{{ repository.id }} · Hunting{% endblock %}
-{% block main_modifier %} hunting-main{% endblock %}
 {% block main_label %}aria-labelledby="repository-title"{% endblock %}
 
 {% block workspace %}
@@ -32,6 +31,11 @@
                 <td>{{ file.size }} bytes</td>
                 <td class="repository-file-actions">
                   <a class="hunting-button" href="{{ url_for('hunting_repository_file', repo_id=repository.id, relative_path=file.path) }}">查看</a>
+                  {% if file.editable %}
+                    <a class="hunting-button" href="{{ url_for('edit_hunting_document', repo_id=repository.id, relative_path=file.path) }}">编辑</a>
+                  {% else %}
+                    <button class="hunting-button" type="button" disabled title="仅支持编辑 512 KB 以内的 UTF-8 文档">编辑</button>
+                  {% endif %}
                 </td>
               </tr>
             {% endfor %}

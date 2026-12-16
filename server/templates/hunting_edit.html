@@ -1,0 +1,35 @@
+{% extends 'hunting_base.html' %}
+{% block title %}编辑 · {{ repo_id }}{% endblock %}
+{% block workspace %}
+  {% set back = url_for('hunting_repository_workspace', repo_id=repo_id) if relative_path else url_for('bug_race_workspace') %}
+  <a class="workspace-back" href="{{ back }}"><span class="workspace-arrow" aria-hidden="true"></span>返回列表</a>
+  <section class="workspace-placeholder repository-editor">
+    <h1 id="workspace-title">编辑{{ '文档' if relative_path else '漏洞信息' }}</h1>
+    <p>{{ repo_id }}</p>
+    {% if error %}<p class="hunting-feedback" role="alert">{{ error }}</p>{% endif %}
+    <form class="hunting-editor" method="post">
+      <input type="hidden" name="version" value="{{ version }}" />
+      {% if relative_path %}
+        <div class="hunting-field">
+          <label for="content">{{ relative_path }}</label>
+          <textarea class="advisory-input" id="content" name="content" spellcheck="false">
+{{ fields.content }}</textarea>
+        </div>
+        <p>保存会更新本地仓库的文档，不会提交到 Git。</p>
+      {% else %}
+        <div class="hunting-field">
+          <label for="name">漏洞名称</label>
+          <input class="advisory-input" id="name" name="name" maxlength="256" required value="{{ fields.name }}" />
+        </div>
+        <div class="hunting-field">
+          <label for="component">组件描述</label>
+          <textarea class="advisory-input" id="component" name="target_framework" rows="5" maxlength="4096">{{ fields.target_framework }}</textarea>
+        </div>
+      {% endif %}
+      <div class="repository-file-actions">
+        <button class="hunting-button hunting-primary" type="submit">保存</button>
+        <a class="hunting-button" href="{{ back }}">取消</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

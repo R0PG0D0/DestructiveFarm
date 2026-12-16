@@ -2,6 +2,8 @@ import json
 
 import requests
 
+from server import reloader
+
 
 DEFAULT_BASE_URL = 'https://api.deepseek.com'
 DEFAULT_MODEL = 'deepseek-flash'
@@ -20,14 +22,27 @@ class AgentCheckError(Exception):
     pass
 
 
-def request_project_status_tool(base_url, key, model, allowed_urls):
-    base_url = base_url.strip().rstrip('/')
+def provider_urls():
+    urls = reloader.get_config().get('DSH_PROVIDER_BASE_URLS', (DEFAULT_BASE_URL,))
+    return tuple(url.strip().rstrip('/') for url in urls if url.strip().startswith('https://'))
+
+
+def valid_key(key):
+    return 0 < len(key) <= 512 and key.isascii() and key.isprintable() and ' ' not in key
+
+
+def validate_provider(base_url, model, allowed_urls):
     if not base_url.startswith('https://') or base_url not in allowed_urls:
         raise AgentCheckError('请填写已在服务端登记的 HTTPS Base URL。')
-    if not key or len(key) > 512 or not key.isascii() or any(c.isspace() for c in key):
-        raise AgentCheckError('请输入有效格式的模型 API Key。')
-    if not model or len(model) > 128:
+    if not model or len(model) > 128 or not model.isprintable():
         raise AgentCheckError('请输入提供方支持的模型名称。')
+
+
+def request_project_status_tool(base_url, key, model, allowed_urls):
+    base_url = base_url.strip().rstrip('/')
+    validate_provider(base_url, model, allowed_urls)
+    if not valid_key(key):
+        raise AgentCheckError('请输入有效格式的模型 API Key。')
 
     payload = {
         'model': model,

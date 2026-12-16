@@ -29,11 +29,11 @@ def _directory():
     return Path(app.instance_path) / 'hunting-cves'
 
 
-def _notes_path(cve_id):
+def _notes_path(cve_id, filename='notes.json'):
     if folder_id(cve_id) != cve_id:
         raise ValueError('Invalid CVE folder name')
     folder = _directory() / cve_id
-    path = folder / 'notes.json'
+    path = folder / filename
     if _directory().is_symlink() or folder.is_symlink() or path.is_symlink():
         raise OSError('CVE notes must be local files')
     return path
@@ -81,8 +81,19 @@ def list_cases(query):
 
 
 def save_notes(cve_id, notes, version):
+    _save_record(_notes_path(cve_id), notes, version)
+
+
+def repository_details(cve_id):
+    return _read_notes(_notes_path(cve_id, 'repository.json'))
+
+
+def save_repository_details(cve_id, details, version):
+    _save_record(_notes_path(cve_id, 'repository.json'), details, version)
+
+
+def _save_record(path, notes, version):
     with _write_lock:
-        path = _notes_path(cve_id)
         _, current_version = _read_notes(path)
         if version != current_version:
             raise NotesChanged
