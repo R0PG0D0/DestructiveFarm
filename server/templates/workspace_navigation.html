@@ -1,0 +1,46 @@
+{% macro icon(path) %}
+  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor"
+    stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="{{ path }}" />
+  </svg>
+{% endmacro %}
+
+{% macro workspace_link(endpoint, label, path) %}
+  <a class="workspace-nav-item" href="{{ url_for(endpoint) }}" aria-label="{{ label }}" title="{{ label }}"
+    {% if request.endpoint == endpoint
+      or (endpoint == 'bug_race_workspace' and request.endpoint in (
+        'hunting_cve_workspace', 'save_hunting_cve_notes', 'hunting_look_result', 'hunting_look_file',
+        'hunting_repository_workspace', 'hunting_repository_file', 'hunting_repository_download',
+        'hunting_repository_command'
+      )) %}
+      aria-current="page"
+    {% endif %}>
+    {{ icon(path) }}
+  </a>
+{% endmacro %}
+
+<nav class="workspace-nav" aria-label="工作区导航">
+  {{ workspace_link('index', '首页', 'm3 10 9-7 9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z M9 20v-7h6v7') }}
+  {% if request.endpoint in (
+    'bug_race_workspace', 'hunting_cve_workspace', 'save_hunting_cve_notes',
+    'hunting_look_result', 'hunting_look_file', 'hunting_repository_workspace',
+    'hunting_repository_file', 'hunting_repository_download', 'hunting_repository_command'
+  ) %}
+    {{ workspace_link('index', '返回工作区选择', 'm10 6-6 6 6 6 M4 12h16') }}
+  {% endif %}
+  {{ workspace_link('awd_workspace', 'AWD 模式', 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20z M12 2v5m0 10v5M2 12h5m10 0h5') }}
+  {{ workspace_link('bug_race_workspace', 'Hunting', 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20z M12 6a6 6 0 1 0 0 12 6 6 0 1 0 0-12z M12 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4z') }}
+  <div class="workspace-nav-divider"></div>
+  <button class="workspace-nav-item" type="button" disabled aria-label="搜索" title="搜索">
+    {{ icon('M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 1 0 0-15z M16 16l5 5') }}
+  </button>
+  <div class="workspace-nav-bottom">
+    <button class="workspace-nav-item" type="button" id="workspace-theme" aria-pressed="false"
+      aria-label="切换到夜间模式" title="切换到夜间模式">
+      {{ icon('M20.9 13A9 9 0 1 1 11 3.1 7 7 0 0 0 20.9 13z') }}
+    </button>
+    <button class="workspace-nav-item" type="button" disabled aria-label="设置" title="设置">
+      {{ icon('M10 2h4l.6 3 1.7 1 2.9-1 2 3.5-2.3 2v2l2.3 2-2 3.5-2.9-1-1.7 1-.6 3h-4l-.6-3-1.7-1-2.9 1-2-3.5 2.3-2v-2l-2.3-2 2-3.5 2.9 1 1.7-1z M12 8.5a3 3 0 1 0 0 6 3 3 0 1 0 0-6z') }}
+    </button>
+  </div>
+</nav>

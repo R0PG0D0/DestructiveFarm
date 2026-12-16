@@ -1,0 +1,65 @@
+{% extends 'workspace_base.html' %}
+
+{% block title %}核查计划 {{ run.cve }}{% endblock %}
+
+{% block workspace %}
+  <a class="workspace-back" href="{{ url_for('bug_race_workspace', q=run.cve, look_id=run.look_id) }}">
+    <span class="workspace-arrow" aria-hidden="true"></span>
+    返回 Hunting
+  </a>
+  <header class="hunting-case-heading">
+    <h1 id="workspace-title">{{ run.cve }} 核查计划</h1>
+    <p>计划编号 {{ run.id }}</p>
+  </header>
+  <section class="workspace-placeholder hunting-run-panel" aria-labelledby="run-status-title">
+    <div class="hunting-run-heading">
+      <div>
+        <p class="hunting-caption">只读核查计划</p>
+        <h2 id="run-status-title">等待人工授权核查</h2>
+      </div>
+      <span class="hunting-status">未执行</span>
+    </div>
+    <dl class="hunting-run-details">
+      <div><dt>使用的 CVE</dt><dd>{{ run.cve }}</dd></div>
+      <div><dt>Look 报告</dt><dd>{{ run.look_id }}</dd></div>
+      <div><dt>FOFA 语句</dt><dd>{{ run.look_query or '未填写' }}</dd></div>
+      <div><dt>目标数量</dt><dd>{{ run.targets|length }}</dd></div>
+      <div><dt>参考脚本</dt><dd>{{ run.scripts|length }} 个</dd></div>
+    </dl>
+
+    <p class="hunting-feedback">{{ run.message }}</p>
+
+    <div class="hunting-plan-files" aria-label="CVE 仓库参考脚本">
+      <p class="hunting-caption">CVE 仓库中的参考脚本</p>
+      {% if run.scripts %}
+        <ul>
+          {% for script in run.scripts %}<li><code>{{ script }}</code></li>{% endfor %}
+        </ul>
+      {% else %}
+        <p>仓库中未识别到常见脚本文件。</p>
+      {% endif %}
+    </div>
+
+    <div class="hunting-result-table" aria-label="待人工核查的资产">
+      <div class="hunting-result-row hunting-result-header">
+        <span>资产</span><span>状态</span><span>说明</span>
+      </div>
+      {% if run.targets %}
+        {% for target in run.targets[:100] %}
+          <div class="hunting-result-row">
+            <span>{{ target.asset['IP 地址'] }}{% if target.asset['URL'] != '未知' %}<br><small>{{ target.asset['URL'] }}</small>{% endif %}</span>
+            <span class="hunting-status">待人工核查</span>
+            <span>未连接目标，未执行仓库文件。</span>
+          </div>
+        {% endfor %}
+        {% if run.targets|length > 100 %}
+          <p class="hunting-feedback">仅展示前 100 条，完整数量为 {{ run.targets|length }} 条。</p>
+        {% endif %}
+      {% else %}
+        <div class="hunting-result-row">
+          <span>无有效资产</span><span class="hunting-status">待处理</span><span>所选 Look 清单没有可用记录。</span>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

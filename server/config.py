@@ -1,4 +1,5 @@
 CONFIG = {
+    "DSH_PROVIDER_BASE_URLS": ["https://api.deepseek.com", "https://api.deepseek.com/v1"],
     # Don't forget to remove the old database (flags.sqlite) before each competition.
 
     # The clients will run sploits on TEAMS and

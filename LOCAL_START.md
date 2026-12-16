@@ -30,6 +30,42 @@ cd /home/zhang/projects/DestructiveFarm
 手动命令：`./start_local.sh`；换端口用 `PORT=5001 ./start_local.sh`。
 脚本默认使用 `.venv`、监听 `127.0.0.1:5000`，并使用亚洲/上海时区。
 
+## Hunting 的 Agent 工具
+
+在 [Agent 工具检查](http://127.0.0.1:5000/agent-check) 填写支持工具调用的模型提供方和 Key。
+其它兼容 Chat Completions 的完整 Base URL 可加到 `server/config.py` 的 `DSH_PROVIDER_BASE_URLS`。
+
+从项目根目录在 DeepSeek Harness 中加载项目状态工具。
+
+```sh
+dsh web --patch "$PWD/roundbreaker.dsh.yml"
+```
+
+DSH 的模型地址和 Key 在其模型设置中填写。插件提供只读项目状态工具
+`mcp__roundbreaker__get_project_status`，以及只查询 FOFA 并生成本地报告的
+`mcp__roundbreaker__run_fofa_look`。
+
+### Hunting Look（FOFA 资产清单）
+
+Hunting 页面中绿色 `Hunting` 右侧的 `Look` 只使用 FOFA 语句和资产条数，执行被动资产查询，
+不会运行 CVE 利用代码。服务通过 `FOFA_API_KEY` 环境变量读取 Key；结果会写入
+`instance/hunting-look/<报告 ID>/`，包括 `fofa_raw.json`、`fofa_assets.csv` 和
+`fofa_assets.xlsx`。Excel 包含中文表头、筛选、冻结首行、列宽调整、资产统计和技术栈统计。
+
+### Hunting 漏洞仓库目录
+
+页面会自动扫描 `instance/hunting-repos/` 下按 CVE 编号命名的目录。仓库由宿主机 Ubuntu
+手动拉取；页面的 Ubuntu Git 命令框也只允许 `git clone` 和
+`git -C <CVE目录> pull --ff-only`，应用只读展示文件，不执行仓库代码：
+
+```sh
+mkdir -p /home/zhang/projects/DestructiveFarm/instance/hunting-repos
+git clone https://github.com/AabyssZG/NemesIIS-CVE-2026-142748.git \
+  /home/zhang/projects/DestructiveFarm/instance/hunting-repos/CVE-2026-142748
+# 已存在的仓库更新：
+git -C /home/zhang/projects/DestructiveFarm/instance/hunting-repos/CVE-2026-142748 pull --ff-only
+```
+
 ## 当前状态
 
 - Python 虚拟环境和 `server/requirements.txt` 依赖已安装。

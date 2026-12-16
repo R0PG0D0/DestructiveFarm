@@ -1,0 +1,35 @@
+{% extends 'workspace_base.html' %}
+
+{% block title %}Agent 工具检查{% endblock %}
+
+{% block workspace %}
+  <a class="workspace-back" href="{{ url_for('bug_race_workspace') }}">
+    <span class="workspace-arrow" aria-hidden="true"></span>
+    返回 Hunting
+  </a>
+  <h1 id="workspace-title">Agent 工具检查</h1>
+  <section class="workspace-placeholder" aria-labelledby="agent-provider-title">
+    <h2 id="agent-provider-title">DeepSeek / OpenAI 兼容接口</h2>
+    <form class="agent-form" method="post" action="{{ url_for('agent_check_workspace') }}">
+      <label for="agent-base-url">Base URL</label>
+      <input id="agent-base-url" name="base_url" type="url" value="{{ base_url }}" required />
+      <label for="agent-model">模型</label>
+      <input id="agent-model" name="model" value="{{ model }}" maxlength="128" required />
+      <label for="agent-key">模型 API Key</label>
+      <input id="agent-key" name="api_key" type="password" required maxlength="512"
+        autocomplete="off" spellcheck="false" />
+      <p>Key 仅用于本次请求。</p>
+      <div class="agent-actions"><button type="submit">调用项目状态工具</button></div>
+    </form>
+    {% if error %}
+      <p class="agent-result" role="alert">{{ error }}</p>
+    {% elif result %}
+      <div class="agent-result" role="status">
+        <h3>项目状态工具调用成功</h3>
+        <ul>
+          <li>工作区路由已注册 {{ result.workspaces.values() | select | list | length }} 个</li>
+        </ul>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

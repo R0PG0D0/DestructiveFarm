@@ -1,0 +1,80 @@
+{% extends 'workspace_base.html' %}
+
+{% block title %}Look · Hunting{% endblock %}
+{% block main_modifier %} hunting-main{% endblock %}
+{% block main_label %}aria-labelledby="look-title"{% endblock %}
+
+{% block workspace %}
+  <a class="workspace-back" href="{{ url_for('bug_race_workspace') }}">
+    <span class="workspace-arrow" aria-hidden="true"></span>返回 Hunting
+  </a>
+
+  <section class="hunting-run-panel look-report" aria-labelledby="look-title">
+    <div class="hunting-run-heading">
+      <div>
+        <p class="hunting-caption">FOFA 资产清单</p>
+        <h1 id="look-title">Look 结果</h1>
+        <p class="look-query">{{ report.fofa_query }}</p>
+      </div>
+      <span class="hunting-status">已完成</span>
+    </div>
+
+    <dl class="hunting-run-details look-statistics">
+      <div><dt>查询数量</dt><dd>{{ report.requested_count }}</dd></div>
+      <div><dt>成功获取数量</dt><dd>{{ report.api_returned_count }}</dd></div>
+      <div><dt>重复数量</dt><dd>{{ report.duplicate_count }}</dd></div>
+      <div><dt>有效记录数量</dt><dd>{{ report.valid_count }}</dd></div>
+      <div><dt>API 错误</dt><dd>{{ report.api_error or '无' }}</dd></div>
+    </dl>
+
+    <div class="look-downloads" aria-label="报告文件">
+      <span class="hunting-caption">报告文件</span>
+      {% for filename in ('fofa_raw.json', 'fofa_assets.csv', 'fofa_assets.xlsx') %}
+        <a class="hunting-button{% if filename == 'fofa_assets.xlsx' %} hunting-primary{% endif %}"
+          href="{{ url_for('hunting_look_file', look_id=report.id, filename=filename) }}"
+          download="{{ filename }}">
+          {% if filename == 'fofa_assets.xlsx' %}下载 AI 生成的 XLSX{% else %}下载 {{ filename }}{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+    <p class="look-download-note">点击 AI 生成的 XLSX 下载后，在浏览器保存位置选择 Windows 桌面即可。</p>
+    <dl class="look-file-paths" aria-label="文件保存路径">
+      {% for filename in ('fofa_raw.json', 'fofa_assets.csv', 'fofa_assets.xlsx') %}
+        <div><dt>{{ filename }}</dt><dd>{{ report.files[filename] }}</dd></div>
+      {% endfor %}
+    </dl>
+
+    {% if report.preview %}
+      <div class="look-preview">
+        <div class="hunting-run-heading">
+          <div>
+            <p class="hunting-caption">清洗后的资产预览</p>
+            <h2>前 {{ report.preview|length }} 条</h2>
+          </div>
+        </div>
+        <div class="look-table-wrap">
+          <table class="look-table">
+            <thead>
+              <tr>
+                {% for field in ('IP 地址', '端口', '域名', 'URL', '网站标题', '协议', '操作系统', '国家及地区', '最后更新时间') %}
+                  <th scope="col">{{ field }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in report.preview %}
+                <tr>
+                  {% for field in ('IP 地址', '端口', '域名', 'URL', '网站标题', '协议', '操作系统', '国家及地区', '最后更新时间') %}
+                    <td>{{ row[field] }}</td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% else %}
+      <p class="hunting-feedback" role="status">FOFA 没有返回有效资产记录，仍已生成空的标准化文件。</p>
+    {% endif %}
+  </section>
+{% endblock %}

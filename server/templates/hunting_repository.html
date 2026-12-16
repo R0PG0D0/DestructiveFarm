@@ -1,0 +1,45 @@
+{% extends 'workspace_base.html' %}
+
+{% block title %}{{ repository.id }} · Hunting{% endblock %}
+{% block main_modifier %} hunting-main{% endblock %}
+{% block main_label %}aria-labelledby="repository-title"{% endblock %}
+
+{% block workspace %}
+  <a class="workspace-back" href="{{ url_for('bug_race_workspace') }}">
+    <span class="workspace-arrow" aria-hidden="true"></span>返回 Hunting
+  </a>
+
+  <section class="hunting-run-panel repository-detail" aria-labelledby="repository-title">
+    <div class="hunting-run-heading">
+      <div>
+        <p class="hunting-caption">CVE 仓库文件</p>
+        <h1 id="repository-title">{{ repository.id }}</h1>
+        <p class="look-query">{{ repository.path }}</p>
+      </div>
+      <span class="hunting-status">{{ repository.file_count }} 个文件</span>
+    </div>
+
+    {% if repository.files %}
+      <div class="repository-file-table-wrap">
+        <table class="repository-file-table">
+          <thead>
+            <tr><th scope="col">文件</th><th scope="col">大小</th><th scope="col">操作</th></tr>
+          </thead>
+          <tbody>
+            {% for file in repository.files %}
+              <tr>
+                <td><code>{{ file.path }}</code></td>
+                <td>{{ file.size }} bytes</td>
+                <td class="repository-file-actions">
+                  <a class="hunting-button" href="{{ url_for('hunting_repository_file', repo_id=repository.id, relative_path=file.path) }}">查看</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="hunting-feedback" role="status">仓库目录中还没有可显示的文件。</p>
+    {% endif %}
+  </section>
+{% endblock %}

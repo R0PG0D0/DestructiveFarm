@@ -1,0 +1,100 @@
+.workspace-shell {
+    --nav-width: 54px;
+    --nav-bg: #eef1f4;
+    --nav-ink: #475361;
+    --nav-line: #dce3ea;
+    --nav-active: #fbfcfd;
+    min-height: 100vh;
+    padding-inline-start: var(--nav-width);
+}
+
+.workspace-nav {
+    position: fixed;
+    z-index: 20;
+    inset: 0 auto 0 0;
+    box-sizing: border-box;
+    width: var(--nav-width);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 0;
+    overflow-y: auto;
+    border-inline-end: 1px solid var(--nav-line);
+    background: var(--nav-bg);
+}
+
+.workspace-nav-item {
+    box-sizing: border-box;
+    display: grid;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--nav-ink);
+    background: transparent;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.workspace-nav-item:not(:disabled):hover,
+.workspace-nav-item[aria-current="page"],
+.workspace-nav-item[aria-pressed="true"] {
+    border-color: var(--nav-line);
+    color: var(--nav-ink);
+    background: var(--nav-active);
+    text-decoration: none;
+}
+
+.workspace-nav-item:disabled {
+    opacity: .55;
+    cursor: default;
+}
+
+.workspace-nav-divider {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 1px;
+    margin-block: 3px;
+    background: var(--nav-line);
+}
+
+.workspace-nav-bottom {
+    display: grid;
+    gap: 5px;
+    margin-top: auto;
+}
+
+:root[data-workspace-theme="dark"] {
+    color-scheme: dark;
+    background: #131e28;
+}
+
+:root[data-workspace-theme="dark"] .workspace-shell {
+    --console-bg: #131e28;
+    --surface: #1c2a35;
+    --line: #354651;
+    --ink: #edf4f8;
+    --muted: #a6b5c5;
+    --accent: #8addd2;
+    --accent-fill: #08776d;
+    --accent-soft: #27434a;
+    --nav-bg: #19252f;
+    --nav-ink: #e2e9ee;
+    --nav-line: #354651;
+    --nav-active: #293b46;
+}
+
+@media (max-width: 640px) {
+    .workspace-shell {
+        --nav-width: 44px;
+    }
+
+    .workspace-nav-item {
+        width: 34px;
+        height: 36px;
+    }
+}

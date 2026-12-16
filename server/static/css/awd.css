@@ -22,7 +22,7 @@
 .console-header-inner { height: 100%; max-width: 1392px; margin: auto; padding: 0 36px; display: flex; align-items: center; gap: 22px; }
 .console-brand { display: flex; align-items: center; gap: 11px; color: var(--ink); font-size: 17px; font-weight: 650; letter-spacing: -.3px; }
 .console-brand:hover { color: var(--accent); text-decoration: none; }
-.brand-mark { display: grid; place-items: center; width: 33px; height: 33px; border-radius: 10px; color: #fff; background: var(--accent); }
+.brand-mark { display: grid; place-items: center; width: 33px; height: 33px; border-radius: 10px; color: #fff; background: var(--accent-fill, var(--accent)); }
 .ui-icon { display: block; flex: 0 0 auto; width: 17px; height: 17px; }
 .brand-mark .ui-icon { width: 20px; height: 20px; }
 .console-main { max-width: 1392px; margin: 32px auto; padding: 0 36px 32px; }
@@ -56,7 +56,7 @@
 .console-app .form-control { border: 1px solid #e0e7ee; background-color: #fbfcfd; color: #344658; border-radius: 7px; box-shadow: none; }
 .filter-field .form-control { height: 39px; padding: 0 12px; font-size: 13px; }
 .console-app .form-control:focus { background-color: #fff; border-color: #77c8bd; box-shadow: 0 0 0 3px #0b978914; }
-.query-button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 39px; border: 0; border-radius: 7px; color: #fff; background: var(--accent); font-size: 13px !important; font-weight: 550; cursor: pointer; transition: background .16s, box-shadow .16s; }
+.query-button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 39px; border: 0; border-radius: 7px; color: #fff; background: var(--accent-fill, var(--accent)); font-size: 13px !important; font-weight: 550; cursor: pointer; transition: background .16s, box-shadow .16s; }
 .query-button:hover { background: #087f73; box-shadow: 0 3px 8px #0b97891c; }
 .console-app button:focus-visible, .console-app a:focus-visible, .round-control:focus-within { outline: 2px solid #41b8aa; outline-offset: 3px; }
 .awd-action-panel { margin-top: 20px; padding-top: 18px; border-top: 1px dashed var(--line); }
@@ -266,3 +266,190 @@
 .target-burst-button { display: inline-flex; align-items: center; height: 26px; margin-right: 7px; padding: 0 10px; border: 1px solid #169b68; border-radius: 6px; background: #169b68; color: #fff; font-size: 11px; font-weight: 600; cursor: pointer; transition: background .15s, box-shadow .15s; }
 .target-burst-button:hover { background: #11865a; box-shadow: 0 3px 8px #169b681b; }
 .target-burst-button:disabled { opacity: .55; cursor: default; }
+
+:root[data-workspace-theme="dark"] .awd-app {
+    --awd-field: #16232e;
+    --awd-fill: #233541;
+    --awd-hover: #2b414d;
+    --awd-accent-line: #4e766f;
+    --awd-danger-fill: #452b34;
+    --awd-danger-line: #82515a;
+    --awd-danger-ink: #ffb0b7;
+    --awd-success-fill: #234333;
+    --awd-success-line: #486f57;
+    --awd-success-ink: #a0e2b8;
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(
+    .action-btn, .terminal-close, .terminal-btn, .page-link, .round-picker, .round-control
+) {
+    color: var(--ink);
+    border-color: var(--line);
+    background: var(--awd-fill);
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(
+    .action-btn:hover, .action-btn[aria-expanded="true"], .terminal-close:hover,
+    .terminal-btn:hover, .page-link:hover, .page-item.active .page-link
+) {
+    color: var(--accent);
+    border-color: var(--awd-accent-line);
+    background: var(--accent-soft);
+}
+
+:root[data-workspace-theme="dark"] .awd-app .page-item.disabled .page-link {
+    color: var(--muted);
+    border-color: var(--line);
+    background: var(--awd-fill);
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(.round-control select, .form-control, .scan-ip) {
+    color: var(--ink);
+    border-color: var(--line);
+    background-color: var(--awd-field);
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(.form-control, .scan-ip)::placeholder {
+    color: var(--muted);
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(.form-control:disabled, .scan-ip:disabled) {
+    color: var(--muted);
+    background-color: var(--awd-fill);
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(.form-control, .scan-ip):focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px #8addd226;
+}
+
+:root[data-workspace-theme="dark"] .awd-app input[type="file"]::file-selector-button {
+    border-color: var(--awd-accent-line);
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(.table .table-secondary, .table th, .empty-icon) {
+    color: var(--muted);
+    background-color: var(--awd-fill);
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(.table, .cell-flag, .scan-table-shell .scan-ip-cell) {
+    color: var(--ink);
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(.table td, .table .table-secondary > th) {
+    border-color: var(--line);
+}
+
+:root[data-workspace-theme="dark"] .awd-app .table tbody tr:hover {
+    color: var(--ink);
+    background: var(--awd-hover);
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(
+    .filter-field label, .awd-action-section label, .round-picker-caption, .round-picker .ui-icon,
+    .cell-time, .empty-state td, .empty-state strong, .scan-results-note, .scan-page-controls,
+    #manual-port-hint, .flag-action-dialog p, .reset-confirmation
+) {
+    color: var(--muted);
+}
+
+:root[data-workspace-theme="dark"] .awd-app .round-divider {
+    background: var(--line);
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(.query-status, .terminal-panel, .flag-action-dialog) {
+    background: var(--surface);
+}
+
+:root[data-workspace-theme="dark"] .awd-app .flag-action-dialog::backdrop {
+    background: #080e16ad;
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(.match-phase, .status-badge, .scan-port-chip) {
+    color: var(--muted);
+    background: var(--awd-fill);
+    border-color: var(--line);
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(
+    .match-phase[data-phase="running"], #scan-start, #scan-port-select[aria-pressed="true"],
+    .scan-selection-summary, .scan-select-every-ip, .scan-row-picked .scan-port-chip,
+    .scan-row-picked .scan-manual-port-values
+) {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-color: var(--awd-accent-line);
+}
+
+:root[data-workspace-theme="dark"] .awd-app .status-queued {
+    color: #f5d392;
+    background: #423822;
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(
+    .status-accepted, #exp-import-list li, .scan-manual-source
+) {
+    color: var(--awd-success-ink);
+    background: var(--awd-success-fill);
+    border-color: var(--awd-success-line);
+}
+
+:root[data-workspace-theme="dark"] .awd-app .exp-import-summary {
+    color: var(--awd-success-ink);
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(
+    .action-btn-danger, .status-rejected, .target-status-failed, .scan-manual-delete, .scan-result-delete
+) {
+    color: var(--awd-danger-ink);
+    border-color: var(--awd-danger-line);
+    background: var(--awd-danger-fill);
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(
+    .action-btn.action-btn-danger, .scan-manual-delete, .scan-result-delete
+):hover {
+    color: var(--awd-danger-ink);
+    border-color: var(--awd-danger-ink);
+    background: var(--awd-danger-fill);
+}
+
+:root[data-workspace-theme="dark"] .awd-app :is(
+    .scan-manual-error, #scan-selection-summary[data-error="true"], .manual-target-message[data-error="true"]
+) {
+    color: var(--awd-danger-ink);
+}
+
+:root[data-workspace-theme="dark"] .awd-app .manual-target-message:not([data-error="true"]) {
+    color: var(--accent);
+}
+
+:root[data-workspace-theme="dark"] .awd-app [aria-invalid="true"] {
+    border-color: var(--awd-danger-ink);
+    box-shadow: 0 0 0 3px #ffb0b726;
+}
+
+:root[data-workspace-theme="dark"] .awd-app .terminal-btn-exp {
+    --terminal-ink: #b5ceff;
+    --terminal-bg: #243a55;
+    --terminal-border: #48648a;
+    --terminal-hover: #2c4666;
+}
+
+:root[data-workspace-theme="dark"] .awd-app .terminal-btn-horse {
+    --terminal-ink: var(--awd-success-ink);
+    --terminal-bg: var(--awd-success-fill);
+    --terminal-border: var(--awd-success-line);
+    --terminal-hover: #2d5540;
+}
+
+:root[data-workspace-theme="dark"] .awd-app .flag-terminal-actions .terminal-btn {
+    color: var(--terminal-ink);
+    background: var(--terminal-bg);
+    border-color: var(--terminal-border);
+}
+
+:root[data-workspace-theme="dark"] .awd-app .flag-terminal-actions .terminal-btn:hover {
+    background: var(--terminal-hover);
+    border-color: var(--terminal-ink);
+}

@@ -1,0 +1,43 @@
+{% extends 'workspace_base.html' %}
+
+{% block title %}{{ case.id }}{% endblock %}
+
+{% block workspace %}
+  <a class="workspace-back" href="{{ url_for('bug_race_workspace', q=case.id) }}">
+    <span class="workspace-arrow" aria-hidden="true"></span>
+    返回 Hunting
+  </a>
+  <header class="hunting-case-heading">
+    <h1 id="workspace-title">{{ case.id }}</h1>
+    {% if case.advisory %}
+      <p>{{ case.advisory.title }}</p>
+      <a href="{{ case.advisory.source_url }}">查看原始公告</a>
+    {% endif %}
+  </header>
+
+  <section class="workspace-placeholder" aria-labelledby="cve-notes-title">
+    <h2 id="cve-notes-title">核查记录</h2>
+    <p><code>{{ case.id }}/notes.json</code></p>
+    {% if message %}<p class="hunting-feedback" role="status">{{ message }}</p>{% endif %}
+    {% if error %}<p class="hunting-feedback" role="alert">{{ error }}</p>{% endif %}
+    <form class="hunting-editor" method="post" action="{{ url_for('save_hunting_cve_notes', cve_id=case.id) }}">
+      <input type="hidden" name="version" value="{{ case.version }}" />
+      <div class="hunting-field">
+        <label for="cve-conditions">受影响条件</label>
+        <textarea class="advisory-input" id="cve-conditions" name="affected_conditions"
+          maxlength="{{ limits.affected_conditions }}" rows="3">{{ case.notes.affected_conditions }}</textarea>
+      </div>
+      <div class="hunting-field">
+        <label for="cve-review-notes">核查与修复笔记</label>
+        <textarea class="advisory-input" id="cve-review-notes" name="review_notes"
+          maxlength="{{ limits.review_notes }}" rows="5">{{ case.notes.review_notes }}</textarea>
+      </div>
+      <div class="hunting-field">
+        <label for="cve-fofa-note">FOFA 语句（本地备注）</label>
+        <textarea class="advisory-input" id="cve-fofa-note" name="fofa_note"
+          maxlength="{{ limits.fofa_note }}" rows="2" spellcheck="false">{{ case.notes.fofa_note }}</textarea>
+      </div>
+      <button class="hunting-button hunting-primary" type="submit">保存记录</button>
+    </form>
+  </section>
+{% endblock %}

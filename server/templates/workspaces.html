@@ -1,0 +1,25 @@
+{% extends 'workspace_base.html' %}
+
+{% block title %}选择工作区{% endblock %}
+
+{% block workspace %}
+  <h1 id="workspace-title">选择工作区</h1>
+  <div class="workspace-grid">
+    <a class="workspace-card" href="{{ url_for('awd_workspace') }}"
+      aria-labelledby="awd-title" aria-describedby="awd-description">
+      <div>
+        <h2 id="awd-title">AWD 模式</h2>
+        <p id="awd-description">查看比赛轮次和 Flag 记录。</p>
+      </div>
+      <span class="workspace-arrow" aria-hidden="true"></span>
+    </a>
+    <a class="workspace-card" href="{{ url_for('bug_race_workspace') }}"
+      aria-labelledby="bug-race-title" aria-describedby="bug-race-description">
+      <div>
+        <h2 id="bug-race-title">Hunting</h2>
+        <p id="bug-race-description">工作区已预留，功能待接入。</p>
+      </div>
+      <span class="workspace-arrow" aria-hidden="true"></span>
+    </a>
+  </div>
+{% endblock %}

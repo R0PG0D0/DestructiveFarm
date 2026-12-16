@@ -1,0 +1,9 @@
+- insert:
+    - id: roundbreaker-project-tools
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: roundbreaker
+        transport: stdio
+        command: !!js process.cwd() + '/.venv/bin/python'
+        args: [-m, server.dsh_mcp]
+        cwd: !!js process.cwd()

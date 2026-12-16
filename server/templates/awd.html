@@ -14,31 +14,13 @@
 
     <link href="/static/css/bootswatch-flatly.css" rel="stylesheet" />
 
-    <link href="/static/css/awd.css?v=target-retry-2" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/awd.css', v='theme-2') }}" />
+    {% include 'workspace_navigation_assets.html' %}
   </head>
 
-  <body class="console-app">
-    <header class="console-header">
-      <div class="console-header-inner">
-        <a class="console-brand" href="/"
-          ><span class="brand-mark"
-            ><svg
-              class="ui-icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path
-                d="M4 21V4m0 0c4-4 8 4 16 0v11c-8 4-12-4-16 0"
-              /></svg></span
-          ><span>RoundBreaker</span></a
-        >
-      </div>
-    </header>
+  <body class="console-app workspace-shell awd-app">
+    {% include 'workspace_navigation.html' %}
+    {% include 'console_header.html' %}
 
     <main class="console-main">
       <section class="query-card" aria-labelledby="query-title">
@@ -59,7 +41,7 @@
                 <path d="m16 16 5 5" /></svg
             ></span>
             <div>
-              <h1 id="query-title">查询 Flag</h1>
+              <h1 id="query-title" tabindex="-1">查询 Flag</h1>
               <p>集中查看脚本结果，按 IP 与状态快速筛选。</p>
             </div>
           </div>

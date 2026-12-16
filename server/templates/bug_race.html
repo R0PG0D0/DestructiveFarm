@@ -1,0 +1,159 @@
+{% extends 'workspace_base.html' %}
+
+{% block title %}Hunting{% endblock %}
+{% block main_modifier %} hunting-main{% endblock %}
+{% block main_label %}aria-label="Hunting"{% endblock %}
+
+{% macro action_icon(path) -%}
+  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="{{ path }}" />
+  </svg>
+{%- endmacro %}
+
+{% block workspace %}
+  <div class="hunting-modules">
+    <form class="hunting-module hunting-cve-module" method="get"
+      action="{{ url_for('bug_race_workspace') }}" role="search">
+      <div class="hunting-field">
+        <label for="hunting-cve">使用的 CVE</label>
+        <input class="advisory-input" id="hunting-cve" type="search" name="q"
+          value="{{ advisory_query }}" maxlength="1024" autocomplete="off" required />
+      </div>
+      <div class="hunting-field">
+        <label for="hunting-look-selection">选择 FOFA Excel 资产清单</label>
+        <select class="advisory-input hunting-look-selection" id="hunting-look-selection"
+          name="look_id"{% if look_reports %} required{% else %} disabled{% endif %}>
+          {% if not look_reports %}
+            <option value="">暂无 FOFA Excel 清单，请先执行 Look</option>
+          {% else %}
+            {% for report in look_reports %}
+              <option value="{{ report.id }}"{% if report.id == selected_look_id %} selected{% endif %}>
+                {{ report.fofa_query|truncate(72, true, '…') }} · 有效 {{ report.valid_count }} 条 · {{ report.id }}
+              </option>
+            {% endfor %}
+          {% endif %}
+        </select>
+      </div>
+      <button class="hunting-button hunting-primary" type="submit" formmethod="post"
+        formaction="{{ url_for('hunting_plan_workspace') }}">
+        {{ action_icon('M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20z M12 6a6 6 0 1 0 0 12 6 6 0 1 0 0-12z M12 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4z') }}
+        Hunting
+      </button>
+    </form>
+
+    <form class="hunting-module hunting-look-module" method="post"
+      action="{{ url_for('hunting_look_workspace') }}">
+      <div class="hunting-field">
+        <label for="hunting-fofa">FOFA 语句</label>
+        <input class="advisory-input" id="hunting-fofa" name="fofa_note" value="{{ fofa_note }}"
+          maxlength="{{ limits.fofa_note }}" autocomplete="off" spellcheck="false" required />
+      </div>
+      <div class="hunting-field hunting-count-field">
+        <label for="hunting-count">资产条数</label>
+        <input class="advisory-input" id="hunting-count" name="asset_count" type="number"
+          value="{{ asset_count }}" min="1" max="10000" inputmode="numeric" required />
+      </div>
+      <div class="hunting-look-actions">
+        <button class="hunting-button hunting-look" type="submit">
+          {{ action_icon('M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 1 0 0-15z M16 16l5 5') }}
+          Look
+        </button>
+        {% set download_icon = action_icon('M12 3v12m-5-5 5 5 5-5 M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4') %}
+        {% if latest_look %}
+          <a class="hunting-button hunting-download" href="{{ url_for('hunting_latest_look_file') }}"
+            download="fofa_assets.xlsx">{{ download_icon }} 下载</a>
+        {% else %}
+          <button class="hunting-button hunting-download" type="button" disabled>{{ download_icon }} 下载</button>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  {% if error and not repository_command_error %}<p class="hunting-feedback" role="alert">{{ error }}</p>{% endif %}
+
+  <section class="repository-browser repository-terminal-shell" aria-label="漏洞仓库终端">
+    <form class="terminal-command-line" method="post" action="{{ url_for('hunting_repository_command') }}">
+      <label class="terminal-prompt" for="hunting-repository-command">$</label>
+      <input class="terminal-command-input" id="hunting-repository-command" name="repository_command"
+        value="{{ repository_command }}" maxlength="2048" autocomplete="off" spellcheck="false"
+        aria-label="Git 命令" required />
+      <button class="terminal-execute" type="submit" aria-label="执行命令"></button>
+    </form>
+    {% if repository_error %}
+      <pre class="repository-command-output terminal-error" role="alert"><code>bash: {{ repository_error }}</code></pre>
+    {% endif %}
+    {% if repository_command_error %}
+      <pre class="repository-command-output terminal-error" role="alert"><code>bash: {{ repository_command_error }}</code></pre>
+    {% endif %}
+    {% if repository_command_result and repository_command_result.output %}
+      <pre class="repository-command-output" role="status"><code>{{ repository_command_result.output }}</code></pre>
+    {% endif %}
+  </section>
+
+  {% if repositories %}
+    <section class="advisory-results repository-results" aria-label="已拉取的漏洞仓库">
+      {% for repository in repositories %}
+        <article class="advisory-result hunting-case repository-result">
+          <div>
+            <h2>{{ repository.id }}</h2>
+          </div>
+          <div class="repository-framework">{{ repository.target_framework }}</div>
+          <div class="hunting-case-action">
+            <a class="hunting-button hunting-primary" href="{{ url_for('hunting_repository_workspace', repo_id=repository.id) }}"
+              aria-label="查看 {{ repository.id }} 文件">查看</a>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  {% endif %}
+
+  {% if run %}
+    <section class="hunting-run-summary" aria-label="核查任务已创建">
+      <div>
+        <p class="hunting-caption">本地核查任务</p>
+        <h2>{{ run.cve }}</h2>
+        <p>{{ run.message }}</p>
+      </div>
+      <a class="hunting-button" href="{{ url_for('hunting_run_workspace', run_id=run.id) }}">查看任务状态</a>
+    </section>
+  {% endif %}
+
+  {% if cases or other_advisories %}
+    <section class="advisory-results" aria-label="CVE 记录">
+      {% for case in cases %}
+        <article class="advisory-result hunting-case">
+          <div>
+            <p class="hunting-caption">漏洞编号</p>
+            <h2>{{ case.id }}</h2>
+            {% if case.advisory %}<p>{{ case.advisory.title }}</p>{% endif %}
+          </div>
+          <div>
+            <p class="hunting-caption">本地记录</p>
+            <p class="hunting-text">{{ case.notes.affected_conditions or '可继续补充核查记录' }}</p>
+          </div>
+          <div class="hunting-case-action">
+            {% if fofa_note %}
+              <form method="post" action="{{ url_for('hunting_cve_workspace', cve_id=case.id) }}">
+                <input type="hidden" name="fofa_note" value="{{ fofa_note }}" />
+                <button class="hunting-button" type="submit" aria-label="查看 {{ case.id }}">查看</button>
+              </form>
+            {% else %}
+              <a class="hunting-button" href="{{ url_for('hunting_cve_workspace', cve_id=case.id) }}"
+                aria-label="查看 {{ case.id }}">查看</a>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+      {% for advisory in other_advisories %}
+        <article class="advisory-result">
+          <h2>{{ advisory.title }}</h2>
+          <p>{{ advisory.id }}</p>
+          <a href="{{ advisory.source_url }}">查看原始公告</a>
+        </article>
+      {% endfor %}
+    </section>
+  {% elif advisory_query %}
+    <p class="hunting-feedback" role="status">没有找到完全匹配的本地公告。</p>
+  {% endif %}
+{% endblock %}

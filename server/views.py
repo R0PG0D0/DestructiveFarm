@@ -2,11 +2,76 @@ import re
 import time
 from datetime import datetime
 
-from flask import jsonify, request
+from flask import abort, jsonify, make_response, redirect, render_template, request, send_file, url_for
 
-from server import app, auth, database, reloader
+from server import (
+    advisories, agent_check, app, auth, database, fofa_inventory, hunting_cases,
+    hunting_repositories, hunting_runs, reloader,
+)
 from server.awd import competition_phase, db_with_schema, flag_record_ip, now, render_console, round_interval, today_schedule
 from server.models import FlagStatus
+from server.project_status import get_project_status
+
+
+def _repository_context(query='', cases=()):
+    query = str(query or '').strip()[:hunting_repositories.MAX_QUERY_LENGTH]
+    try:
+        repositories = hunting_repositories.list_repositories(query)
+        root = str(hunting_repositories.root_path())
+        error = ''
+    except hunting_repositories.RepositoryError as exc:
+        repositories = []
+        root = str(hunting_repositories.root_location())
+        error = str(exc)
+    case_by_id = {case['id']: case for case in cases}
+    for repository in repositories:
+        case = case_by_id.get(repository['id']) or {}
+        advisory = case.get('advisory') or {}
+        repository['name'] = advisory.get('title') or repository['id']
+        notes = case.get('notes') or {}
+        conditions = notes.get('affected_conditions') or ''
+        frameworks = (
+            '.NET Framework', 'ASP.NET', 'IIS', 'Apache', 'Nginx', 'PHP',
+            'Java', 'Spring', 'WordPress',
+        )
+        repository['target_framework'] = next(
+            (framework for framework in frameworks if framework.casefold() in conditions.casefold()),
+            '待补充目标框架',
+        )
+    return {
+        'repo_query': query,
+        'repositories': repositories,
+        'repository_ids': [repository['id'] for repository in repositories],
+        'repository_root': root,
+        'repository_error': error,
+    }
+
+
+def _bug_race_page(*, query='', repo_query='', fofa_note='', asset_count='', run=None,
+                   selected_look_id='',
+                   error='', repository_command='', repository_command_result=None,
+                   repository_command_error='',
+                   status=200):
+    cases, other_advisories = hunting_cases.list_cases(query)
+    repository_context = _repository_context(repo_query, cases)
+    cases = [case for case in cases if case['id'] not in repository_context['repository_ids']]
+    look_reports = fofa_inventory.list_reports()
+    latest_look = fofa_inventory.latest_report()
+    if not selected_look_id and latest_look:
+        selected_look_id = latest_look.get('id', '')
+    response = make_response(render_template(
+        'bug_race.html', advisory_query=query, fofa_note=fofa_note, cases=cases,
+        other_advisories=other_advisories, limits=hunting_cases.FIELD_LIMITS,
+        asset_count=asset_count, run=run, error=error,
+        selected_look_id=selected_look_id, look_reports=look_reports,
+        repository_command=repository_command,
+        repository_command_result=repository_command_result,
+        repository_command_error=repository_command_error,
+        latest_look=latest_look,
+        **repository_context,
+    ), status)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
 
 
 @app.template_filter('timestamp_to_datetime')
@@ -17,7 +82,327 @@ def timestamp_to_datetime(s):
 @app.route('/')
 @auth.auth_required
 def index():
+    return render_template('workspaces.html')
+
+
+@app.route('/awd')
+@auth.auth_required
+def awd_workspace():
     return render_console()
+
+
+@app.route('/bug-race', methods=['GET', 'POST'])
+@auth.auth_required
+def bug_race_workspace():
+    if request.method == 'POST':
+        origin = request.headers.get('Origin')
+        same_origin = origin == request.host_url.rstrip('/') if origin else (
+            request.headers.get('Sec-Fetch-Site') == 'same-origin'
+        )
+        if not same_origin:
+            abort(403)
+    fields = request.form if request.method == 'POST' else request.args
+    query = fields.get('q', '').strip()[:advisories.MAX_QUERY_LENGTH]
+    repo_query = fields.get('repo_q', '').strip()[:hunting_repositories.MAX_QUERY_LENGTH]
+    selected_look_id = fields.get('look_id', '').strip()
+    fofa_note = request.form.get('fofa_note', '')[:hunting_cases.FIELD_LIMITS['fofa_note']]
+    asset_count = fields.get('asset_count', '')
+    run = None
+    error = ''
+    if request.method == 'POST':
+        try:
+            run = hunting_runs.create(query, fofa_note, asset_count)
+        except hunting_runs.InvalidRun:
+            error = '请填写有效的 CVE、FOFA 语句和资产条数（1-10000）。'
+    return _bug_race_page(
+        query=query, repo_query=repo_query, fofa_note=fofa_note,
+        asset_count=asset_count, run=run, selected_look_id=selected_look_id,
+        error=error,
+    )
+
+
+@app.route('/bug-race/hunt', methods=['POST'])
+@auth.auth_required
+def hunting_plan_workspace():
+    """Build a local Hunting plan without executing repository code.
+
+    The button is intentionally separate from the legacy task endpoint.  It
+    consumes only the latest local Look CSV and the local repository index;
+    no CVE script, AWD batch helper, or returned asset is contacted here.
+    """
+    origin = request.headers.get('Origin')
+    same_origin = origin == request.host_url.rstrip('/') if origin else (
+        request.headers.get('Sec-Fetch-Site') == 'same-origin'
+    )
+    if not same_origin:
+        abort(403)
+
+    query = request.form.get('q', '').strip()[:advisories.MAX_QUERY_LENGTH]
+    repo_query = request.form.get('repo_q', '').strip()[:hunting_repositories.MAX_QUERY_LENGTH]
+    selected_look_id = request.form.get('look_id', '').strip()
+    cve_id = advisories.canonical_cve(query)
+    if not cve_id:
+        return _bug_race_page(
+            query=query, repo_query=repo_query,
+            selected_look_id=selected_look_id,
+            error='请输入有效的 CVE 编号，并先在下方拉取对应的 CVE 仓库。', status=400,
+        )
+    try:
+        repository = hunting_repositories.get_repository(cve_id)
+    except hunting_repositories.RepositoryError:
+        app.logger.exception('Could not inspect Hunting repository')
+        repository = None
+    if repository is None:
+        return _bug_race_page(
+            query=query, repo_query=repo_query,
+            selected_look_id=selected_look_id,
+            error=f'未找到 {cve_id} 的本地仓库，请先将仓库放入 hunting-repos。', status=400,
+        )
+
+    look_report, assets = fofa_inventory.load_assets(selected_look_id or None)
+    if look_report is None:
+        return _bug_race_page(
+            query=query, repo_query=repo_query,
+            selected_look_id=selected_look_id,
+            error='还没有可用的 Look 资产清单，请先完成一次 Look。', status=400,
+        )
+    try:
+        run = hunting_runs.create_plan(cve_id, look_report, repository, assets)
+    except hunting_runs.InvalidRun:
+        return _bug_race_page(
+            query=query, repo_query=repo_query,
+            selected_look_id=selected_look_id,
+            error='无法生成本地只读核查计划，请检查 CVE 仓库和 Look 报告。', status=400,
+        )
+    return redirect(url_for('hunting_run_workspace', run_id=run['id']), 303)
+
+
+@app.route('/bug-race/look', methods=['POST'])
+@auth.auth_required
+def hunting_look_workspace():
+    origin = request.headers.get('Origin')
+    same_origin = origin == request.host_url.rstrip('/') if origin else (
+        request.headers.get('Sec-Fetch-Site') == 'same-origin'
+    )
+    if not same_origin:
+        abort(403)
+
+    fofa_note = request.form.get('fofa_note', '').strip()
+    asset_count = request.form.get('asset_count', '')
+    try:
+        report = fofa_inventory.run(fofa_note, asset_count)
+    except fofa_inventory.LookError as exc:
+        query = request.form.get('q', '').strip()[:advisories.MAX_QUERY_LENGTH]
+        repo_query = request.form.get('repo_q', '').strip()[:hunting_repositories.MAX_QUERY_LENGTH]
+        return _bug_race_page(
+            query=query, repo_query=repo_query, fofa_note=fofa_note,
+            asset_count=asset_count, error=str(exc), status=400,
+        )
+    except Exception:
+        app.logger.exception('Could not create FOFA Look report')
+        query = request.form.get('q', '').strip()[:advisories.MAX_QUERY_LENGTH]
+        repo_query = request.form.get('repo_q', '').strip()[:hunting_repositories.MAX_QUERY_LENGTH]
+        return _bug_race_page(
+            query=query, repo_query=repo_query, fofa_note=fofa_note,
+            asset_count=asset_count, error='生成 Look 报告失败，请查看服务日志。', status=500,
+        )
+    return redirect(url_for('hunting_look_result', look_id=report['id']), 303)
+
+
+@app.route('/bug-race/repos/command', methods=['POST'])
+@auth.auth_required
+def hunting_repository_command():
+    origin = request.headers.get('Origin')
+    same_origin = origin == request.host_url.rstrip('/') if origin else (
+        request.headers.get('Sec-Fetch-Site') == 'same-origin'
+    )
+    if not same_origin:
+        abort(403)
+    command = request.form.get('repository_command', '')
+    try:
+        result = hunting_repositories.run_command(command)
+    except hunting_repositories.RepositoryError as exc:
+        return _bug_race_page(
+            repository_command=command, repository_command_error=str(exc), status=400,
+        )
+    return _bug_race_page(
+        repository_command='', repository_command_result=result,
+    )
+
+
+@app.route('/bug-race/repos/<repo_id>')
+@auth.auth_required
+def hunting_repository_workspace(repo_id):
+    repository = hunting_repositories.get_repository(repo_id)
+    if repository is None:
+        abort(404)
+    response = make_response(render_template('hunting_repository.html', repository=repository))
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@app.route('/bug-race/repos/<repo_id>/file/<path:relative_path>')
+@auth.auth_required
+def hunting_repository_file(repo_id, relative_path):
+    repository = hunting_repositories.get_repository(repo_id)
+    file_data = hunting_repositories.read_text(repo_id, relative_path)
+    if repository is None or file_data is None:
+        abort(404)
+    response = make_response(render_template(
+        'hunting_repository_file.html', repository=repository, file_data=file_data,
+    ))
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@app.route('/bug-race/repos/<repo_id>/download/<path:relative_path>')
+@auth.auth_required
+def hunting_repository_download(repo_id, relative_path):
+    path = hunting_repositories.file_path(repo_id, relative_path)
+    if path is None:
+        abort(404)
+    return send_file(path, as_attachment=True, download_name=path.name)
+
+
+@app.route('/bug-race/looks/<look_id>')
+@auth.auth_required
+def hunting_look_result(look_id):
+    report = fofa_inventory.read(look_id)
+    if report is None:
+        abort(404)
+    response = make_response(render_template('hunting_look.html', report=report))
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@app.route('/bug-race/looks/<look_id>/files/<filename>')
+@auth.auth_required
+def hunting_look_file(look_id, filename):
+    path = fofa_inventory.file_path(look_id, filename)
+    if path is None:
+        abort(404)
+    return send_file(path, as_attachment=True, download_name=filename)
+
+
+@app.route('/bug-race/look/download')
+@auth.auth_required
+def hunting_latest_look_file():
+    path = fofa_inventory.latest_file_path('fofa_assets.xlsx')
+    if path is None:
+        abort(404)
+    return send_file(path, as_attachment=True, download_name='fofa_assets.xlsx')
+
+
+@app.route('/bug-race/runs/<run_id>')
+@auth.auth_required
+def hunting_run_workspace(run_id):
+    run = hunting_runs.read(run_id)
+    if run is None:
+        abort(404)
+    response = make_response(render_template('hunting_run.html', run=run))
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+def _cve_page(case, *, message='', error='', status=200):
+    response = make_response(render_template(
+        'hunting_cve.html', case=case, message=message, error=error,
+        limits=hunting_cases.FIELD_LIMITS,
+    ), status)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@app.route('/bug-race/cves/<cve_id>', methods=['GET', 'POST'])
+@auth.auth_required
+def hunting_cve_workspace(cve_id):
+    canonical = hunting_cases.folder_id(cve_id)
+    if not canonical:
+        abort(404)
+    if canonical != cve_id and request.method == 'GET':
+        return redirect(url_for('hunting_cve_workspace', cve_id=canonical))
+    advisory = next(iter(advisories.search(canonical)), None)
+    case = hunting_cases.get_case(canonical, advisory)
+    if request.method == 'POST':
+        case['notes']['fofa_note'] = request.form.get('fofa_note', '')[:hunting_cases.FIELD_LIMITS['fofa_note']]
+    message = '核查记录已保存。' if request.args.get('saved') == '1' else ''
+    return _cve_page(case, message=message)
+
+
+@app.route('/bug-race/cves/<cve_id>/notes', methods=['POST'])
+@auth.auth_required
+def save_hunting_cve_notes(cve_id):
+    if hunting_cases.folder_id(cve_id) != cve_id:
+        abort(404)
+    origin = request.headers.get('Origin')
+    if origin is None:
+        same_origin = request.headers.get('Sec-Fetch-Site') == 'same-origin'
+    else:
+        same_origin = origin == request.host_url.rstrip('/')
+    if not same_origin:
+        abort(403)
+
+    notes = {field: request.form.get(field, '') for field in hunting_cases.FIELD_LIMITS}
+    version = request.form.get('version', '')
+    advisory = next(iter(advisories.search(cve_id)), None)
+    case = {'id': cve_id, 'advisory': advisory, 'notes': notes, 'version': version}
+    if any(len(notes[field]) > limit for field, limit in hunting_cases.FIELD_LIMITS.items()):
+        return _cve_page(case, error='有字段超出了长度限制，请缩短内容后保存。', status=400)
+    try:
+        hunting_cases.save_notes(cve_id, notes, version)
+    except hunting_cases.NotesChanged:
+        return _cve_page(case, error='记录已在其他页面更新，请重新打开记录后合并。', status=409)
+    except OSError:
+        app.logger.exception('Could not save CVE notes for %s', cve_id)
+        return _cve_page(case, error='无法写入本地记录，请稍后重试。', status=500)
+    return redirect(url_for('hunting_cve_workspace', cve_id=cve_id, saved=1), 303)
+
+
+@app.route('/bug-race/advisories/import', methods=['POST'])
+@auth.auth_required
+def hunting_advisory_import():
+    if request.headers.get('Sec-Fetch-Site') == 'cross-site':
+        abort(403)
+    repository = request.form.get('repository', '')
+    query = request.form.get('q', '')[:advisories.MAX_QUERY_LENGTH]
+    if not advisories.start_import(repository):
+        return jsonify(error='请填写 GitHub Advisory Database 的官方仓库地址。'), 400
+    return redirect(url_for('bug_race_workspace', q=query), 303)
+
+
+@app.route('/bug-race/advisories/status')
+@auth.auth_required
+def hunting_advisory_status():
+    response = jsonify(advisories.import_status())
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@app.route('/agent-check', methods=['GET', 'POST'])
+@auth.auth_required
+def agent_check_workspace():
+    base_url = agent_check.DEFAULT_BASE_URL
+    model = agent_check.DEFAULT_MODEL
+    error = None
+    result = None
+    if request.method == 'POST':
+        base_url = request.form.get('base_url', '').strip()
+        model = request.form.get('model', '').strip()
+        config = reloader.get_config()
+        try:
+            agent_check.request_project_status_tool(
+                base_url, request.form.get('api_key', '').strip(), model,
+                config.get('DSH_PROVIDER_BASE_URLS', (agent_check.DEFAULT_BASE_URL,)),
+            )
+            result = get_project_status()
+        except agent_check.AgentCheckError as exc:
+            error = str(exc)
+
+    response = make_response(render_template(
+        'agent_check.html', base_url=base_url, model=model, error=error, result=result,
+    ))
+    response.headers['Cache-Control'] = 'no-store'
+    return response
 
 
 FORM_DATETIME_FORMAT = '%Y-%m-%d %H:%M'

@@ -1,5 +1,7 @@
-Destructive Farm
-================
+AWD攻防与最新漏洞快速利用智能体
+================================
+
+RoundBreaker / Destructive Farm
 
 <p align="center">
     Language: <b>English</b> | <a href="https://github.com/DestructiveVoice/DestructiveFarm/blob/master/docs/ru/index.md">Русский</a>

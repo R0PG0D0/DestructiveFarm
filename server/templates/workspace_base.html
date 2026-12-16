@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}{% endblock %} · RoundBreaker</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/awd.css', v='theme-2') }}" />
+    {% include 'workspace_navigation_assets.html' %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/workspaces.css', v='hunting-stack-1') }}" />
+  </head>
+  <body class="console-app workspace-app workspace-shell">
+    {% include 'workspace_navigation.html' %}
+    <main class="workspace-main{% block main_modifier %}{% endblock %}"
+      {% block main_label %}aria-labelledby="workspace-title"{% endblock %}>
+      {% block workspace %}{% endblock %}
+    </main>
+  </body>
+</html>

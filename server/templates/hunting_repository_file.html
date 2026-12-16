@@ -1,0 +1,28 @@
+{% extends 'workspace_base.html' %}
+
+{% block title %}{{ file_data.path }} · {{ repository.id }}{% endblock %}
+{% block main_modifier %} hunting-main{% endblock %}
+{% block main_label %}aria-labelledby="repository-file-title"{% endblock %}
+
+{% block workspace %}
+  <a class="workspace-back" href="{{ url_for('hunting_repository_workspace', repo_id=repository.id) }}">
+    <span class="workspace-arrow" aria-hidden="true"></span>返回 {{ repository.id }} 文件列表
+  </a>
+
+  <section class="hunting-run-panel repository-file-detail" aria-labelledby="repository-file-title">
+    <div class="hunting-run-heading">
+      <div>
+        <p class="hunting-caption">仓库文件</p>
+        <h1 id="repository-file-title">{{ file_data.path }}</h1>
+      </div>
+    </div>
+    {% if file_data.is_text %}
+      {% if file_data.truncated %}
+        <p class="hunting-feedback" role="status">文件较大，仅显示前 128 KB。</p>
+      {% endif %}
+      <pre class="repository-file-content"><code>{{ file_data.content }}</code></pre>
+    {% else %}
+      <p class="hunting-feedback" role="status">{{ file_data.error }}</p>
+    {% endif %}
+  </section>
+{% endblock %}
